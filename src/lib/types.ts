@@ -31,3 +31,8 @@ export type User = {
     name: string;
     avatar: string;
 };
+
+export type Society = {
+    name: string;
+    address: string;
+};

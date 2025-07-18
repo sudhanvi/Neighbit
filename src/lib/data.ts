@@ -1,8 +1,13 @@
-import type { Complaint, Notice, Vendor, User } from './types';
+import type { Complaint, Notice, Vendor, User, Society } from './types';
 
 export const user: User = {
     name: 'Jane Doe',
     avatar: 'https://placehold.co/100x100.png'
+};
+
+export const society: Society = {
+    name: 'Serene Gardens',
+    address: '123 Green Valley, Meadowshire'
 };
 
 export const complaints: Complaint[] = [
