@@ -72,7 +72,7 @@ export function AppSidebar() {
             <div className="bg-primary p-2 rounded-lg">
                 <Landmark className="text-primary-foreground" />
             </div>
-          <h1 className="text-xl font-bold text-foreground">Neighbit</h1>
+          <h1 className="text-xl font-bold text-sidebar-foreground">Neighbit</h1>
         </div>
       </SidebarHeader>
       <SidebarContent>
