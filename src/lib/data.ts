@@ -1,5 +1,5 @@
 import type { Complaint, Notice, Vendor, User, Society, LocalService } from './types';
-import { Shirt, UtensilsCross, Milk, Car, Wifi } from 'lucide-react';
+import { Shirt, UtensilsCrossed, Milk, Car, Wifi } from 'lucide-react';
 
 export const user: User = {
     name: 'Jane Doe',
@@ -151,7 +151,7 @@ export const localServices: LocalService[] = [
         providerName: 'Annapurna Tiffins',
         phone: '+91 98765 43211',
         description: 'Homely and healthy meals for lunch and dinner. Monthly subscription available.',
-        icon: UtensilsCross,
+        icon: UtensilsCrossed,
     },
     {
         id: 'LS-03',
