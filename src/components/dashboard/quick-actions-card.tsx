@@ -7,7 +7,7 @@ const actions = [
     { label: 'New Complaint', icon: Wrench, href: '/complaints' },
     { label: 'Pay Bills', icon: MessageSquarePlus, href: '#' },
     { label: 'Browse Market', icon: ShoppingCart, href: '/marketplace' },
-    { label: 'Post Notice', icon: Megaphone, href: '/notices' },
+    { label: 'Post Notice', icon: Megaphone, href: '/notices/new' },
 ]
 
 export function QuickActionsCard() {
