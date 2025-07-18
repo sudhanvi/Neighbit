@@ -1,0 +1,169 @@
+'use client';
+import React, { useState, useEffect, useTransition } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { useDebounce } from '@/hooks/use-debounce';
+import { getComplaintCategories } from '@/app/actions/complaints';
+import { Loader2, Wand2 } from 'lucide-react';
+
+const formSchema = z.object({
+  title: z.string().min(5, 'Title must be at least 5 characters.'),
+  description: z.string().min(20, 'Description must be at least 20 characters.'),
+  category: z.string().min(1, 'Please select a category.'),
+});
+
+export function ComplaintForm() {
+  const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [suggestedCategories, setSuggestedCategories] = useState<string[]>([]);
+  const [isSuggesting, setIsSuggesting] = useState(false);
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      category: '',
+    },
+  });
+
+  const descriptionValue = form.watch('description');
+  const debouncedDescription = useDebounce(descriptionValue, 1000);
+
+  useEffect(() => {
+    if (debouncedDescription) {
+      setIsSuggesting(true);
+      startTransition(async () => {
+        const result = await getComplaintCategories(debouncedDescription);
+        setSuggestedCategories(result.categories);
+        setIsSuggesting(false);
+      });
+    }
+  }, [debouncedDescription]);
+
+  function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log(values);
+    toast({
+      title: 'Complaint Submitted!',
+      description: "We've received your complaint and will look into it shortly.",
+    });
+    form.reset();
+    setSuggestedCategories([]);
+  }
+
+  const selectCategory = (category: string) => {
+    form.setValue('category', category, { shouldValidate: true });
+    setSuggestedCategories([]);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Log a New Complaint</CardTitle>
+        <CardDescription>
+          Describe your issue, and we'll get it to the right person.
+        </CardDescription>
+      </CardHeader>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <CardContent className="space-y-6">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Complaint Title</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Water Leakage in Bathroom" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Please provide as much detail as possible..."
+                      className="resize-y min-h-[120px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category</FormLabel>
+                  <FormControl>
+                    <Input placeholder="AI will suggest categories here..." {...field} readOnly className="italic" />
+                  </FormControl>
+                   <div className="pt-2 flex flex-wrap gap-2 items-center">
+                    {isSuggesting ? (
+                      <Badge variant="secondary" className="gap-1.5">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        AI is thinking...
+                      </Badge>
+                    ) : (
+                      suggestedCategories.length > 0 && (
+                        <>
+                          <span className="text-sm text-muted-foreground mr-2 flex items-center gap-1.5"><Wand2 className="h-4 w-4" /> Suggestions:</span>
+                          {suggestedCategories.map((cat) => (
+                            <Badge
+                              key={cat}
+                              variant="outline"
+                              onClick={() => selectCategory(cat)}
+                              className="cursor-pointer hover:bg-accent"
+                            >
+                              {cat}
+                            </Badge>
+                          ))}
+                        </>
+                      )
+                    )}
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+          <CardFooter>
+            <Button type="submit" disabled={isPending}>
+              Submit Complaint
+            </Button>
+          </CardFooter>
+        </form>
+      </Form>
+    </Card>
+  );
+}

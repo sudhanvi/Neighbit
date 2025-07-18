@@ -1,0 +1,57 @@
+import { vendors } from '@/lib/data';
+import { VendorCard } from '@/components/marketplace/vendor-card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const categories = ['All', 'Groceries', 'Milk', 'Vegetables', 'Plumber', 'Electrician', 'Cleaning'];
+
+export default function MarketplacePage() {
+    return (
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-3xl font-bold">Marketplace</h1>
+                <p className="text-muted-foreground">Find local vendors and services for your daily needs.</p>
+            </div>
+            
+            <div className="flex flex-col sm:flex-row gap-4">
+                 <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Search vendors..." className="pl-8" />
+                </div>
+                <Select defaultValue="all">
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Sort by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Sort by: Popularity</SelectItem>
+                        <SelectItem value="rating">Sort by: Rating</SelectItem>
+                        <SelectItem value="newest">Sort by: Newest</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+
+            <Tabs defaultValue="all">
+                <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-flex md:grid-cols-4 lg:grid-cols-7">
+                    {categories.map(category => (
+                        <TabsTrigger key={category} value={category.toLowerCase()}>{category}</TabsTrigger>
+                    ))}
+                </TabsList>
+                <TabsContent value="all" className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    {vendors.map((vendor) => (
+                        <VendorCard key={vendor.id} vendor={vendor} />
+                    ))}
+                </TabsContent>
+                {/* Create a TabsContent for each category to enable filtering */}
+                {categories.slice(1).map(category => (
+                    <TabsContent key={category} value={category.toLowerCase()} className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {vendors.filter(v => v.category === category).map((vendor) => (
+                            <VendorCard key={vendor.id} vendor={vendor} />
+                        ))}
+                    </TabsContent>
+                ))}
+            </Tabs>
+        </div>
+    );
+}
