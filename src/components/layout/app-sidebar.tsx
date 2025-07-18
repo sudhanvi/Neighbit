@@ -108,9 +108,9 @@ export function AppSidebar() {
                         <SidebarMenuSub>
                             {marketplaceSubItems.map(item => (
                                 <SidebarMenuSubItem key={item.href}>
-                                    <Link href={item.href}>
-                                        <SidebarMenuSubButton isActive={pathname === item.href}>
-                                            <span>{item.label}</span>
+                                    <Link href={item.href} passHref legacyBehavior>
+                                        <SidebarMenuSubButton asChild isActive={pathname === item.href}>
+                                            <a>{item.label}</a>
                                         </SidebarMenuSubButton>
                                     </Link>
                                 </SidebarMenuSubItem>
