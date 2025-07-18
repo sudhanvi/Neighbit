@@ -58,7 +58,7 @@ const marketplaceSubItems = [
     },
     {
         href: '/marketplace/plans',
-        label: 'Vendor Plans',
+        label: 'Subscription Plans',
     }
 ]
 

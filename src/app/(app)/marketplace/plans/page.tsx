@@ -1,6 +1,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Check } from 'lucide-react';
 
 const freePlanFeatures = [
@@ -17,67 +18,145 @@ const premiumPlanFeatures = [
     "Premium support"
 ];
 
-export default function VendorPlansPage() {
+const societyBasicFeatures = [
+    "Digital Notice Board",
+    "Basic Complaint Management",
+    "Resident Directory",
+    "Standard Support"
+];
+
+const societyPremiumFeatures = [
+    "All Basic Features",
+    "Advanced Complaint Tracking",
+    "Visitor Management Module",
+    "Facility Booking System",
+    "Admin Analytics Dashboard",
+    "Priority Support"
+];
+
+
+export default function SubscriptionPlansPage() {
     return (
         <div className="space-y-8">
             <div className="text-center">
-                <h1 className="text-4xl font-bold tracking-tight">Vendor Plans</h1>
+                <h1 className="text-4xl font-bold tracking-tight">Subscription Plans</h1>
                 <p className="mt-2 text-lg text-muted-foreground">
-                    Choose the best plan to grow your business in the community.
+                    Choose the best plan for your business or your society.
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                <Card className="flex flex-col">
-                    <CardHeader>
-                        <CardTitle>Basic Plan</CardTitle>
-                        <CardDescription>Get started and list your service for free.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1 space-y-4">
-                        <div className="text-4xl font-bold">
-                            Free
-                        </div>
-                        <ul className="space-y-2">
-                           {freePlanFeatures.map((feature, index) => (
-                                <li key={index} className="flex items-center gap-2">
-                                    <Check className="h-5 w-5 text-primary" />
-                                    <span className="text-muted-foreground">{feature}</span>
-                                </li>
-                           ))}
-                        </ul>
-                    </CardContent>
-                    <CardFooter>
-                        <Button variant="outline" className="w-full" disabled>
-                            Currently Active
-                        </Button>
-                    </CardFooter>
-                </Card>
+            <Tabs defaultValue="vendor" className="max-w-4xl mx-auto">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="vendor">For Vendors & Services</TabsTrigger>
+                    <TabsTrigger value="society">For Society Management</TabsTrigger>
+                </TabsList>
+                <TabsContent value="vendor" className="mt-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <Card className="flex flex-col">
+                            <CardHeader>
+                                <CardTitle>Basic Plan</CardTitle>
+                                <CardDescription>Get started and list your service for free.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 space-y-4">
+                                <div className="text-4xl font-bold">
+                                    Free
+                                </div>
+                                <ul className="space-y-2">
+                                {freePlanFeatures.map((feature, index) => (
+                                        <li key={index} className="flex items-center gap-2">
+                                            <Check className="h-5 w-5 text-primary" />
+                                            <span className="text-muted-foreground">{feature}</span>
+                                        </li>
+                                ))}
+                                </ul>
+                            </CardContent>
+                            <CardFooter>
+                                <Button variant="outline" className="w-full" disabled>
+                                    Currently Active
+                                </Button>
+                            </CardFooter>
+                        </Card>
 
-                <Card className="border-primary flex flex-col shadow-lg">
-                    <CardHeader>
-                        <CardTitle>Premium Plan</CardTitle>
-                        <CardDescription>Unlock powerful features to boost your visibility and sales.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1 space-y-4">
-                        <div className="text-4xl font-bold">
-                            ₹499 <span className="text-lg font-normal text-muted-foreground">/ month</span>
-                        </div>
-                         <ul className="space-y-2">
-                           {premiumPlanFeatures.map((feature, index) => (
-                                <li key={index} className="flex items-center gap-2">
-                                    <Check className="h-5 w-5 text-primary" />
-                                    <span>{feature}</span>
-                                </li>
-                           ))}
-                        </ul>
-                    </CardContent>
-                    <CardFooter>
-                        <Button className="w-full">
-                            Upgrade to Premium
-                        </Button>
-                    </CardFooter>
-                </Card>
-            </div>
+                        <Card className="border-primary flex flex-col shadow-lg">
+                            <CardHeader>
+                                <CardTitle>Premium Vendor</CardTitle>
+                                <CardDescription>Unlock powerful features to boost your visibility and sales.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 space-y-4">
+                                <div className="text-4xl font-bold">
+                                    ₹499 <span className="text-lg font-normal text-muted-foreground">/ month</span>
+                                </div>
+                                <ul className="space-y-2">
+                                {premiumPlanFeatures.map((feature, index) => (
+                                        <li key={index} className="flex items-center gap-2">
+                                            <Check className="h-5 w-5 text-primary" />
+                                            <span>{feature}</span>
+                                        </li>
+                                ))}
+                                </ul>
+                            </CardContent>
+                            <CardFooter>
+                                <Button className="w-full">
+                                    Upgrade to Premium
+                                </Button>
+                            </CardFooter>
+                        </Card>
+                    </div>
+                </TabsContent>
+                <TabsContent value="society" className="mt-8">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <Card className="flex flex-col">
+                            <CardHeader>
+                                <CardTitle>Basic Society</CardTitle>
+                                <CardDescription>Essential features for a connected community, for free.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 space-y-4">
+                                <div className="text-4xl font-bold">
+                                    Free
+                                </div>
+                                <ul className="space-y-2">
+                                {societyBasicFeatures.map((feature, index) => (
+                                        <li key={index} className="flex items-center gap-2">
+                                            <Check className="h-5 w-5 text-primary" />
+                                            <span className="text-muted-foreground">{feature}</span>
+                                        </li>
+                                ))}
+                                </ul>
+                            </CardContent>
+                            <CardFooter>
+                                <Button variant="outline" className="w-full" disabled>
+                                    Currently Active
+                                </Button>
+                            </CardFooter>
+                        </Card>
+
+                        <Card className="border-primary flex flex-col shadow-lg">
+                            <CardHeader>
+                                <CardTitle>Premium Society</CardTitle>
+                                <CardDescription>A complete management suite for a modern, secure, and efficient society.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 space-y-4">
+                                <div className="text-4xl font-bold">
+                                    Contact Us
+                                </div>
+                                <ul className="space-y-2">
+                                {societyPremiumFeatures.map((feature, index) => (
+                                        <li key={index} className="flex items-center gap-2">
+                                            <Check className="h-5 w-5 text-primary" />
+                                            <span>{feature}</span>
+                                        </li>
+                                ))}
+                                </ul>
+                            </CardContent>
+                            <CardFooter>
+                                <Button className="w-full">
+                                    Get a Quote
+                                </Button>
+                            </CardFooter>
+                        </Card>
+                    </div>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
