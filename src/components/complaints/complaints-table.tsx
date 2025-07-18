@@ -18,7 +18,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { complaints } from '@/lib/data';
 import type { Complaint } from '@/lib/types';
 
 const statusVariant: Record<Complaint['status'], 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -28,7 +27,11 @@ const statusVariant: Record<Complaint['status'], 'default' | 'secondary' | 'dest
     'Closed': 'outline'
 }
 
-export function ComplaintsTable() {
+type ComplaintsTableProps = {
+  complaints: Complaint[];
+};
+
+export function ComplaintsTable({ complaints }: ComplaintsTableProps) {
   return (
     <Card>
         <CardHeader>

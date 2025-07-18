@@ -27,6 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useDebounce } from '@/hooks/use-debounce';
 import { getComplaintCategories } from '@/app/actions/complaints';
 import { Loader2, Wand2 } from 'lucide-react';
+import type { Complaint } from '@/lib/types';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -34,7 +35,11 @@ const formSchema = z.object({
   category: z.string().min(1, 'Please select a category.'),
 });
 
-export function ComplaintForm() {
+type ComplaintFormProps = {
+  onComplaintSubmit: (complaint: Omit<Complaint, 'id' | 'date' | 'residentName' | 'flatNumber'>) => void;
+};
+
+export function ComplaintForm({ onComplaintSubmit }: ComplaintFormProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>([]);
@@ -53,21 +58,23 @@ export function ComplaintForm() {
   const debouncedDescription = useDebounce(descriptionValue, 1000);
 
   useEffect(() => {
-    if (debouncedDescription) {
+    if (debouncedDescription && debouncedDescription.length > 10) {
       setIsSuggesting(true);
       startTransition(async () => {
         const result = await getComplaintCategories(debouncedDescription);
         setSuggestedCategories(result.categories);
         setIsSuggesting(false);
       });
+    } else {
+        setSuggestedCategories([]);
     }
   }, [debouncedDescription]);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
+    onComplaintSubmit({ ...values, status: 'Pending' });
     toast({
       title: 'Complaint Submitted!',
-      description: "We've received your complaint and will look into it shortly.",
+      description: "We've received your complaint and it has been added to the list.",
     });
     form.reset();
     setSuggestedCategories([]);
@@ -75,7 +82,6 @@ export function ComplaintForm() {
 
   const selectCategory = (category: string) => {
     form.setValue('category', category, { shouldValidate: true });
-    setSuggestedCategories([]);
   };
 
   return (
@@ -128,7 +134,7 @@ export function ComplaintForm() {
                   <FormControl>
                     <Input placeholder="AI will suggest categories here..." {...field} readOnly className="italic" />
                   </FormControl>
-                   <div className="pt-2 flex flex-wrap gap-2 items-center">
+                   <div className="pt-2 flex flex-wrap gap-2 items-center min-h-[28px]">
                     {isSuggesting ? (
                       <Badge variant="secondary" className="gap-1.5">
                         <Loader2 className="h-3 w-3 animate-spin" />
