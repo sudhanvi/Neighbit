@@ -2,7 +2,12 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { notices } from '@/lib/data';
-import { ArrowUpRight, Megaphone } from 'lucide-react';
+import { ArrowUpRight, Megaphone, Building2, Users } from 'lucide-react';
+
+const authorIcon: Record<string, React.ElementType> = {
+    'Admin Office': Building2,
+    'Cultural Committee': Users
+}
 
 export function NoticesCard() {
     const latestNotices = notices.slice(0, 3);
@@ -14,10 +19,12 @@ export function NoticesCard() {
             </CardHeader>
             <CardContent>
                 <ul className="space-y-4">
-                    {latestNotices.map(notice => (
+                    {latestNotices.map(notice => {
+                        const Icon = authorIcon[notice.author] || Megaphone;
+                        return (
                         <li key={notice.id} className="flex items-start gap-4">
                             <div className="bg-muted rounded-full p-2">
-                                <Megaphone className="h-4 w-4 text-muted-foreground" />
+                                <Icon className="h-4 w-4 text-muted-foreground" />
                             </div>
                             <div>
                                 <p className="font-medium">{notice.title}</p>
@@ -26,7 +33,7 @@ export function NoticesCard() {
                                 </p>
                             </div>
                         </li>
-                    ))}
+                    )})}
                 </ul>
             </CardContent>
              <CardFooter>
