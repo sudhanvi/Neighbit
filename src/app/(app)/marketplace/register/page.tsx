@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
+import { BadgeCheck } from 'lucide-react';
 
 const categories = ['Groceries', 'Milk', 'Vegetables', 'Plumber', 'Electrician', 'Cleaning'];
 
@@ -57,6 +60,31 @@ export default function VendorRegistrationPage() {
                         <div className="grid gap-2">
                             <Label htmlFor="description">Service Description</Label>
                             <Textarea id="description" placeholder="Briefly describe the services you offer..." />
+                        </div>
+
+                        <Separator />
+
+                        <div className="grid gap-4">
+                            <div className="flex items-center gap-2">
+                                <BadgeCheck className="h-6 w-6 text-primary" />
+                                <h3 className="text-lg font-semibold">Get Verified</h3>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                                Upload a government-issued ID (like Aadhar or PAN card) to get a "Verified" badge on your profile. This builds trust with residents and can increase your bookings. We only use this for verification and do not store your documents.
+                            </p>
+                            <div className="grid gap-2">
+                                <Label htmlFor="id-document">Upload ID Document</Label>
+                                <Input id="id-document" type="file" required />
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Checkbox id="consent" required />
+                                <label
+                                htmlFor="consent"
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                >
+                                I consent to the verification process.
+                                </label>
+                            </div>
                         </div>
                         
                         <Button type="submit" className="w-full">Submit for Review</Button>
