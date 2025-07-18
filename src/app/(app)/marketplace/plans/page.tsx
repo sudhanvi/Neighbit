@@ -149,7 +149,7 @@ export default function SubscriptionPlansPage() {
                                 </ul>
                             </CardContent>
                             <CardFooter>
-                                <Button className="w-full">
+                                <Button className="w-.full">
                                     Get a Quote
                                 </Button>
                             </CardFooter>
