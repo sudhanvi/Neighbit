@@ -1,4 +1,5 @@
-import type { Complaint, Notice, Vendor, User, Society } from './types';
+import type { Complaint, Notice, Vendor, User, Society, LocalService } from './types';
+import { Shirt, UtensilsCross, Milk, Car, Wifi } from 'lucide-react';
 
 export const user: User = {
     name: 'Jane Doe',
@@ -133,4 +134,39 @@ export const notices: Notice[] = [
         date: '2024-07-26',
         author: 'Cultural Committee',
     }
-]
+];
+
+export const localServices: LocalService[] = [
+    {
+        id: 'LS-01',
+        name: 'Press / Ironing',
+        providerName: 'Ramu Kaka',
+        phone: '+91 98765 43210',
+        description: 'Daily clothes ironing service. Pickup from and delivery to your doorstep.',
+        icon: Shirt,
+    },
+    {
+        id: 'LS-02',
+        name: 'Tiffin Service',
+        providerName: 'Annapurna Tiffins',
+        phone: '+91 98765 43211',
+        description: 'Homely and healthy meals for lunch and dinner. Monthly subscription available.',
+        icon: UtensilsCross,
+    },
+    {
+        id: 'LS-03',
+        name: 'Milk Delivery',
+        providerName: 'Gopal Dairy',
+        phone: '+91 98765 43212',
+        description: 'Fresh milk and other dairy products delivered every morning.',
+        icon: Milk,
+    },
+    {
+        id: 'LS-04',
+        name: 'Car Wash',
+        providerName: 'Ravi Car Cleaning',
+        phone: '+91 98765 43213',
+        description: 'Daily and weekly car cleaning services for sedans, hatchbacks, and SUVs.',
+        icon: Car,
+    },
+];

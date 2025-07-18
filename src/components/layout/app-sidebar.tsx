@@ -23,7 +23,8 @@ import {
   LogOut,
   Landmark,
   DollarSign,
-  ChevronDown
+  ChevronDown,
+  Users
 } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
 
@@ -42,6 +43,11 @@ const menuItems = [
     href: '/notices',
     label: 'Notices',
     icon: Megaphone,
+  },
+  {
+    href: '/local-services',
+    label: 'Local Services',
+    icon: Users,
   },
 ];
 
