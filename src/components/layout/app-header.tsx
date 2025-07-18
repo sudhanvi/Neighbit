@@ -32,7 +32,7 @@ function getBreadcrumbs(pathname: string) {
         const label = part.charAt(0).toUpperCase() + part.slice(1);
         return { href, label };
     });
-    return [{ href: '/', label: 'Home' }, ...breadcrumbs];
+    return [{ href: '/dashboard', label: 'Dashboard' }, ...breadcrumbs.slice(1)];
 }
 
 export function AppHeader() {

@@ -10,6 +10,9 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
@@ -19,7 +22,10 @@ import {
   LifeBuoy,
   LogOut,
   Landmark,
+  DollarSign,
+  ChevronDown
 } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
 
 const menuItems = [
   {
@@ -33,16 +39,22 @@ const menuItems = [
     icon: Wrench,
   },
   {
-    href: '/marketplace',
-    label: 'Marketplace',
-    icon: ShoppingCart,
-  },
-  {
     href: '/notices',
     label: 'Notices',
     icon: Megaphone,
   },
 ];
+
+const marketplaceSubItems = [
+    {
+        href: '/marketplace',
+        label: 'Browse Vendors',
+    },
+    {
+        href: '/marketplace/plans',
+        label: 'Vendor Plans',
+    }
+]
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -72,6 +84,35 @@ export function AppSidebar() {
               </Link>
             </SidebarMenuItem>
           ))}
+            <Collapsible asChild>
+                 <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                        <SidebarMenuButton
+                            className="justify-between"
+                            isActive={pathname.startsWith('/marketplace')}
+                            >
+                            <div className='flex items-center gap-2'>
+                                <ShoppingCart/>
+                                <span>Marketplace</span>
+                            </div>
+                            <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+                        </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent asChild>
+                        <SidebarMenuSub>
+                            {marketplaceSubItems.map(item => (
+                                <SidebarMenuSubItem key={item.href}>
+                                    <Link href={item.href}>
+                                        <SidebarMenuSubButton isActive={pathname === item.href}>
+                                            <span>{item.label}</span>
+                                        </SidebarMenuSubButton>
+                                    </Link>
+                                </SidebarMenuSubItem>
+                            ))}
+                        </SidebarMenuSub>
+                    </CollapsibleContent>
+                </SidebarMenuItem>
+            </Collapsible>
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
