@@ -2,17 +2,27 @@ import { vendors } from '@/lib/data';
 import { VendorCard } from '@/components/marketplace/vendor-card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
+import { Search, PlusCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 const categories = ['All', 'Groceries', 'Milk', 'Vegetables', 'Plumber', 'Electrician', 'Cleaning'];
 
 export default function MarketplacePage() {
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold">Marketplace</h1>
-                <p className="text-muted-foreground">Find local vendors and services for your daily needs.</p>
+            <div className="flex justify-between items-center">
+                 <div>
+                    <h1 className="text-3xl font-bold">Marketplace</h1>
+                    <p className="text-muted-foreground">Find local vendors and services for your daily needs.</p>
+                </div>
+                <Button asChild>
+                    <Link href="/marketplace/register">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        List Your Service
+                    </Link>
+                </Button>
             </div>
             
             <div className="flex flex-col sm:flex-row gap-4">

@@ -1,0 +1,63 @@
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const categories = ['Groceries', 'Milk', 'Vegetables', 'Plumber', 'Electrician', 'Cleaning'];
+
+export default function VendorRegistrationPage() {
+    return (
+        <div className="max-w-2xl mx-auto">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-2xl">Become a Vendor</CardTitle>
+                    <CardDescription>
+                        List your service on Neighbit and reach more customers in your community.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <form className="grid gap-6">
+                        <div className="grid gap-2">
+                            <Label htmlFor="business-name">Business Name</Label>
+                            <Input id="business-name" placeholder="e.g. Fresh Farms Daily" required />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="category">Service Category</Label>
+                             <Select>
+                                <SelectTrigger id="category">
+                                    <SelectValue placeholder="Select a category" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {categories.map(category => (
+                                        <SelectItem key={category} value={category}>{category}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        
+                        <div className="grid gap-2">
+                            <Label htmlFor="phone">Contact Phone</Label>
+                            <Input id="phone" type="tel" placeholder="+1 (555) 000-0000" required />
+                        </div>
+                        
+                        <div className="grid gap-2">
+                            <Label htmlFor="description">Service Description</Label>
+                            <Textarea id="description" placeholder="Briefly describe the services you offer..." />
+                        </div>
+                        
+                        <Button type="submit" className="w-full">Submit for Review</Button>
+                    </form>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
