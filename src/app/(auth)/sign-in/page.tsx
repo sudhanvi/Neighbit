@@ -31,7 +31,12 @@ export default function SignInPage() {
         <CardContent className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="phone">Phone Number</Label>
-            <Input id="phone" type="tel" placeholder="+91 98765 43210" required />
+            <div className="flex items-center gap-2">
+                <div className="flex h-10 w-16 items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm text-muted-foreground">
+                    +91
+                </div>
+                <Input id="phone" type="tel" placeholder="98765 43210" required className="flex-1" />
+            </div>
           </div>
           <Button className="w-full">Send OTP</Button>
             <div className="relative">
