@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster"
 export const metadata: Metadata = {
   title: 'Neighbit',
   description: 'Your friendly neighborhood app.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
