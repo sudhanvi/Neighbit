@@ -4,26 +4,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/hooks/use-toast';
 import { useDebounce } from '@/hooks/use-debounce';
 import { getComplaintCategories } from '@/app/actions/complaints';
 import { Loader2, Wand2 } from 'lucide-react';
@@ -35,23 +20,21 @@ const formSchema = z.object({
   category: z.string().min(1, 'Please select a category.'),
 });
 
+type ComplaintFormData = z.infer<typeof formSchema>;
+
 type ComplaintFormProps = {
-  onComplaintSubmit: (complaint: Omit<Complaint, 'id' | 'date' | 'residentName' | 'flatNumber'>) => void;
+  onComplaintSubmit: (complaint: ComplaintFormData) => Promise<boolean>;
 };
 
 export function ComplaintForm({ onComplaintSubmit }: ComplaintFormProps) {
-  const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>([]);
   const [isSuggesting, setIsSuggesting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<ComplaintFormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      title: '',
-      description: '',
-      category: '',
-    },
+    defaultValues: { title: '', description: '', category: '' },
   });
 
   const descriptionValue = form.watch('description');
@@ -61,23 +44,29 @@ export function ComplaintForm({ onComplaintSubmit }: ComplaintFormProps) {
     if (debouncedDescription && debouncedDescription.length > 10) {
       setIsSuggesting(true);
       startTransition(async () => {
-        const result = await getComplaintCategories(debouncedDescription);
-        setSuggestedCategories(result.categories);
-        setIsSuggesting(false);
+        try {
+          const result = await getComplaintCategories(debouncedDescription);
+          setSuggestedCategories(result.categories);
+        } catch (error) {
+          console.error("AI suggestion failed:", error);
+          setSuggestedCategories([]);
+        } finally {
+            setIsSuggesting(false);
+        }
       });
     } else {
         setSuggestedCategories([]);
     }
   }, [debouncedDescription]);
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    onComplaintSubmit({ ...values, status: 'Pending' });
-    toast({
-      title: 'Complaint Submitted!',
-      description: "We've received your complaint and it has been added to the list.",
-    });
-    form.reset();
-    setSuggestedCategories([]);
+  async function onSubmit(values: ComplaintFormData) {
+    setIsSubmitting(true);
+    const success = await onComplaintSubmit(values);
+    if (success) {
+        form.reset();
+        setSuggestedCategories([]);
+    }
+    setIsSubmitting(false);
   }
 
   const selectCategory = (category: string) => {
@@ -132,7 +121,7 @@ export function ComplaintForm({ onComplaintSubmit }: ComplaintFormProps) {
                 <FormItem>
                   <FormLabel>Category</FormLabel>
                   <FormControl>
-                    <Input placeholder="AI will suggest categories here..." {...field} readOnly className="italic" />
+                    <Input placeholder="AI will suggest categories here..." {...field} readOnly className="italic bg-gray-100" />
                   </FormControl>
                    <div className="pt-2 flex flex-wrap gap-2 items-center min-h-[28px]">
                     {isSuggesting ? (
@@ -164,7 +153,8 @@ export function ComplaintForm({ onComplaintSubmit }: ComplaintFormProps) {
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending || isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Submit Complaint
             </Button>
           </CardFooter>

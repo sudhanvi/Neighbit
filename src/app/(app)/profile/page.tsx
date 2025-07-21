@@ -1,5 +1,5 @@
-﻿'use client';
-import { useState, useRef } from 'react';
+'use client';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,17 +10,35 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { user as staticUser, society as staticSociety } from '@/lib/data';
 
 export default function ProfilePage() {
-    const { user } = useAuth();
+    const { user, profile } = useAuth();
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
     const [isEditingSociety, setIsEditingSociety] = useState(false);
 
-    // State for image preview
-    const [imagePreview, setImagePreview] = useState<string | null>(user?.photoURL || null);
+    const [fullName, setFullName] = useState('');
+    const [societyName, setSocietyName] = useState('');
+    const [address, setAddress] = useState('');
+    const [city, setCity] = useState('');
+    const [state, setState] = useState('');
+    const [pincode, setPincode] = useState('');
+    const [flatNumber, setFlatNumber] = useState('');
+    const [residencyType, setResidencyType] = useState('owner');
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (profile) {
+            setFullName(profile.fullName || user?.displayName || '');
+            setSocietyName(profile.societyName || '');
+            setFlatNumber(profile.flatNumber || '');
+        }
+         if (user) {
+            setImagePreview(user.photoURL || null);
+        }
+    }, [user, profile]);
+
 
     const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -61,8 +79,8 @@ export default function ProfilePage() {
                         <div className="flex items-center gap-4">
                             <div className="relative">
                                 <Avatar className="h-20 w-20">
-                                    <AvatarImage src={imagePreview ?? staticUser.avatar} alt="Profile Picture" />
-                                    <AvatarFallback>{user?.displayName?.charAt(0) || staticUser.name.charAt(0)}</AvatarFallback>
+                                    <AvatarImage src={imagePreview ?? undefined} alt="Profile Picture" />
+                                    <AvatarFallback>{fullName?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
                                 </Avatar>
                                 <input
                                     type="file"
@@ -77,7 +95,7 @@ export default function ProfilePage() {
                             </div>
                             <div className="grid gap-2 flex-1">
                                 <Label htmlFor="fullName">Full Name</Label>
-                                <Input id="fullName" name="fullName" defaultValue={user?.displayName || staticUser.name} />
+                                <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} />
                             </div>
                         </div>
 
@@ -96,24 +114,24 @@ export default function ProfilePage() {
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="societyName">Society / Building Name</Label>
-                                <Input id="societyName" defaultValue={staticSociety.name} disabled={!isEditingSociety} />
+                                <Input id="societyName" value={societyName} onChange={(e) => setSocietyName(e.target.value)} disabled={!isEditingSociety} />
                             </div>
                              <div className="grid gap-2">
                                 <Label htmlFor="address">Address Line</Label>
-                                <Input id="address" defaultValue={staticSociety.address} disabled={!isEditingSociety} />
+                                <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} disabled={!isEditingSociety} />
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div className="grid gap-2">
                                     <Label htmlFor="city">City</Label>
-                                    <Input id="city" defaultValue="Hyderabad" disabled={!isEditingSociety} />
+                                    <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} disabled={!isEditingSociety} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="state">State</Label>
-                                    <Input id="state" defaultValue="Telangana" disabled={!isEditingSociety} />
+                                    <Input id="state" value={state} onChange={(e) => setState(e.target.value)} disabled={!isEditingSociety} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="pincode">Pincode</Label>
-                                    <Input id="pincode" defaultValue="500001" disabled={!isEditingSociety} />
+                                    <Input id="pincode" value={pincode} onChange={(e) => setPincode(e.target.value)} disabled={!isEditingSociety} />
                                 </div>
                             </div>
                         </div>
@@ -125,11 +143,11 @@ export default function ProfilePage() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="grid gap-2">
                                     <Label htmlFor="flatNumber">Flat / House No.</Label>
-                                    <Input id="flatNumber" name="flatNumber" defaultValue="A-502" />
+                                    <Input id="flatNumber" value={flatNumber} onChange={(e) => setFlatNumber(e.target.value)} />
                                 </div>
                                  <div className="grid gap-2">
                                     <Label>Residency Type</Label>
-                                    <RadioGroup defaultValue="owner" className="flex items-center gap-4 pt-2">
+                                    <RadioGroup value={residencyType} onValueChange={setResidencyType} className="flex items-center gap-4 pt-2">
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="owner" id="owner" />
                                             <Label htmlFor="owner">Owner</Label>

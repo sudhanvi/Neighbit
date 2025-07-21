@@ -1,4 +1,4 @@
-﻿import { LucideIcon } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 
 export type Complaint = {
   id: string;
@@ -13,8 +13,9 @@ export type Complaint = {
 
 export type Vendor = {
   id: string;
+  userId: string;
   name: string;
-  category: 'Groceries' | 'Milk' | 'Vegetables' | 'Plumber' | 'Electrician' | 'Cleaning';
+  category: 'Groceries' | 'Milk' | 'Vegetables' | 'Plumber' | 'Electrician' | 'Cleaning' | 'Services';
   image: string;
   isVerified: boolean;
   rating: number;
@@ -49,4 +50,27 @@ export type LocalService = {
     phone: string;
     description: string;
     icon: LucideIcon;
-}
+};
+
+// New types for the finance module
+export type FinancialPool = {
+    id: string;
+    name: string;
+    description: string;
+    totalCollected: number;
+    totalSpent: number;
+    goalAmount?: number;
+    societyName: string;
+    createdAt: string;
+};
+
+export type Transaction = {
+    id: string;
+    poolId: string;
+    residentName: string;
+    flatNumber: string;
+    amount: number;
+    type: 'contribution' | 'expense';
+    description: string;
+    date: string;
+};

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -9,26 +9,56 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuth } from '@/context/AuthContext';
 
 const categories = ['Groceries', 'Milk', 'Vegetables', 'Plumber', 'Electrician', 'Cleaning', 'Services'];
 
 export default function CreateVendorProfilePage() {
     const router = useRouter();
     const { toast } = useToast();
+    const { user } = useAuth();
     const [loading, setLoading] = useState(false);
+    
+    const [businessName, setBusinessName] = useState('');
+    const [category, setCategory] = useState('');
+    const [phone, setPhone] = useState('');
+    const [description, setDescription] = useState('');
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (!user) {
+            toast({ title: "Error", description: "You must be logged in.", variant: "destructive"});
+            return;
+        }
+        if (!category) {
+            toast({ title: "Error", description: "Please select a category.", variant: "destructive"});
+            return;
+        }
         setLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        
-        toast({
-            title: "Vendor Profile Created!",
-            description: "You can now create your listings.",
-        });
 
-        localStorage.setItem('profileComplete', 'true');
-        router.push('/vendor/dashboard');
+        try {
+            const response = await fetch('/api/vendors', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: user.uid,
+                    businessName,
+                    category,
+                    phone,
+                    description,
+                }),
+            });
+
+            if (!response.ok) throw new Error('Failed to create vendor profile');
+
+            toast({ title: "Vendor Profile Created!", description: "You can now create your listings." });
+            localStorage.setItem('profileComplete', 'true');
+            router.push('/vendor/dashboard');
+        } catch (error) {
+            toast({ title: "Error", description: "Could not create your profile.", variant: "destructive"});
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -44,17 +74,17 @@ export default function CreateVendorProfilePage() {
                     <CardContent className="space-y-6">
                        <div className="grid gap-2">
                             <Label htmlFor="business-name">Business Name</Label>
-                            <Input id="business-name" placeholder="e.g. Fresh Farms Daily" required />
+                            <Input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g. Fresh Farms Daily" required />
                         </div>
                          <div className="grid gap-2">
                             <Label htmlFor="category">Service Category</Label>
-                             <Select>
+                             <Select onValueChange={setCategory} required>
                                 <SelectTrigger id="category">
                                     <SelectValue placeholder="Select a category" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {categories.map(category => (
-                                        <SelectItem key={category} value={category}>{category}</SelectItem>
+                                    {categories.map(cat => (
+                                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -63,12 +93,12 @@ export default function CreateVendorProfilePage() {
                             <Label htmlFor="phone">Contact Phone</Label>
                             <div className="flex items-center gap-2">
                                 <div className="flex h-10 w-16 items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm text-muted-foreground">+91</div>
-                                <Input id="phone" type="tel" placeholder="98765 43210" required className="flex-1" />
+                                <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required className="flex-1" />
                             </div>
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="description">Business Description</Label>
-                            <Textarea id="description" placeholder="Briefly describe the services you offer..." />
+                            <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Briefly describe the services you offer..." />
                         </div>
                     </CardContent>
                     <CardFooter>

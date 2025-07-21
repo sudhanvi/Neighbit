@@ -1,5 +1,5 @@
 ﻿'use client';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,6 @@ export default function CreateProfilePage() {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
     
-    // State for form inputs
     const [fullName, setFullName] = useState(user?.displayName || '');
     const [societyName, setSocietyName] = useState('');
     const [address, setAddress] = useState('');
@@ -28,40 +27,50 @@ export default function CreateProfilePage() {
     const [flatNumber, setFlatNumber] = useState('');
     const [residencyType, setResidencyType] = useState('owner');
     
-    // State for image preview
-    const [imagePreview, setImagePreview] = useState<string | null>(user?.photoURL || null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
-    const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            // Create a temporary URL for the selected image to show a preview
-            setImagePreview(URL.createObjectURL(file));
-        }
-    };
-
-    const handleAvatarClick = () => {
-        fileInputRef.current?.click();
-    };
-
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (!user) {
+            toast({ title: "Error", description: "You must be logged in to create a profile.", variant: "destructive"});
+            return;
+        }
         setLoading(true);
-        
-        // In a real app, you would upload the selected image file (if any) to Firebase Storage,
-        // get the download URL, and then save all profile data to Firestore.
-        
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        
-        console.log({ fullName, societyName, address, city, state, pincode, flatNumber, residencyType });
-        
-        toast({
-            title: "Profile Created!",
-            description: "Welcome to Neighbit! You're all set.",
-        });
 
-        localStorage.setItem('profileComplete', 'true');
-        router.push('/dashboard');
+        try {
+            const response = await fetch('/api/profiles', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: user.uid,
+                    fullName,
+                    societyName,
+                    address,
+                    city,
+                    state,
+                    pincode,
+                    flatNumber,
+                    residencyType,
+                    role: 'resident',
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to create profile');
+            }
+
+            toast({
+                title: "Profile Created!",
+                description: "Welcome to Neighbit! You're all set.",
+            });
+            
+            localStorage.setItem('profileComplete', 'true'); // We'll keep this for now
+            router.push('/dashboard');
+
+        } catch (error) {
+            console.error(error);
+            toast({ title: "Error", description: "Could not create your profile. Please try again.", variant: "destructive"});
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -80,19 +89,9 @@ export default function CreateProfilePage() {
                             <div className="flex items-center gap-4">
                                 <div className="relative">
                                     <Avatar className="h-20 w-20">
-                                        <AvatarImage src={imagePreview ?? undefined} alt="Profile Picture" />
+                                        <AvatarImage src={user?.photoURL ?? undefined} alt={user?.displayName || ''} />
                                         <AvatarFallback>{fullName.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
                                     </Avatar>
-                                    <input
-                                        type="file"
-                                        ref={fileInputRef}
-                                        onChange={handleImageChange}
-                                        className="hidden"
-                                        accept="image/png, image/jpeg"
-                                    />
-                                    <Button size="icon" type="button" onClick={handleAvatarClick} className="absolute bottom-0 right-0 h-7 w-7 rounded-full">
-                                        <Camera className="h-4 w-4" />
-                                    </Button>
                                 </div>
                                 <div className="grid gap-2 flex-1">
                                     <Label htmlFor="fullName">Full Name</Label>
