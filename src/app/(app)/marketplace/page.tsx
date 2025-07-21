@@ -1,4 +1,4 @@
-import { vendors } from '@/lib/data';
+﻿import { vendors, localServices } from '@/lib/data';
 import { VendorCard } from '@/components/marketplace/vendor-card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -6,8 +6,9 @@ import { Search, PlusCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { LocalServiceCard } from '@/components/local-services/local-service-card';
 
-const categories = ['All', 'Groceries', 'Milk', 'Vegetables', 'Plumber', 'Electrician', 'Cleaning'];
+const categories = ['All', 'Groceries', 'Milk', 'Vegetables', 'Plumber', 'Electrician', 'Cleaning', 'Services'];
 
 export default function MarketplacePage() {
     return (
@@ -43,7 +44,7 @@ export default function MarketplacePage() {
             </div>
 
             <Tabs defaultValue="all">
-                <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-flex md:grid-cols-4 lg:grid-cols-7">
+                <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-flex md:grid-cols-4 lg:grid-cols-8">
                     {categories.map(category => (
                         <TabsTrigger key={category} value={category.toLowerCase()}>{category}</TabsTrigger>
                     ))}
@@ -51,6 +52,14 @@ export default function MarketplacePage() {
                 <TabsContent value="all" className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                     {vendors.map((vendor) => (
                         <VendorCard key={vendor.id} vendor={vendor} />
+                    ))}
+                     {localServices.map((service) => (
+                        <LocalServiceCard key={service.id} service={service} />
+                    ))}
+                </TabsContent>
+                 <TabsContent value="services" className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    {localServices.map((service) => (
+                        <LocalServiceCard key={service.id} service={service} />
                     ))}
                 </TabsContent>
                 {/* Create a TabsContent for each category to enable filtering */}

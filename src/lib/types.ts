@@ -1,4 +1,4 @@
-import { LucideIcon } from 'lucide-react';
+﻿import { LucideIcon } from 'lucide-react';
 
 export type Complaint = {
   id: string;
@@ -37,6 +37,9 @@ export type User = {
 export type Society = {
     name: string;
     address: string;
+    city: string;
+    state: string;
+    pincode: string;
 };
 
 export type LocalService = {
