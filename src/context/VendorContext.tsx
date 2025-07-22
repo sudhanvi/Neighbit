@@ -1,8 +1,8 @@
-﻿'use client';
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+'use client';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from './AuthContext';
 
-// Define the shape of a listing
 interface Listing {
     id: number;
     name: string;
@@ -10,39 +10,57 @@ interface Listing {
     status: 'Active' | 'Archived';
 }
 
-// Dummy data to start with
-const initialListings: Listing[] = [
-  { id: 1, name: 'Organic Cow Milk (1L)', price: 65, status: 'Active' },
-  { id: 2, name: 'Fresh Paneer (200g)', price: 80, status: 'Active' },
-  { id: 3, name: 'Ghee (500ml)', price: 350, status: 'Archived' },
-];
-
 interface VendorContextType {
   listings: Listing[];
+  loading: boolean;
   addListing: (newListing: Omit<Listing, 'id' | 'status'>) => void;
 }
 
 const VendorContext = createContext<VendorContextType | undefined>(undefined);
 
 export const VendorProvider = ({ children }: { children: ReactNode }) => {
-  const [listings, setListings] = useState<Listing[]>(initialListings);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
   const { toast } = useToast();
 
-  const addListing = (newListing: Omit<Listing, 'id' | 'status'>) => {
-    const listingToAdd: Listing = {
-        ...newListing,
-        id: listings.length + 1, // Simple ID generation for the prototype
-        status: 'Active',
-    };
-    setListings(prevListings => [listingToAdd, ...prevListings]);
-    toast({
-        title: "Listing Added!",
-        description: `${newListing.name} is now live in the marketplace.`,
-    });
+  const fetchListings = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+        const response = await fetch(`/api/listings?userId=${user.uid}`);
+        if (!response.ok) throw new Error('Could not fetch listings');
+        const data = await response.json();
+        setListings(data);
+    } catch (error) {
+        toast({ title: "Error", description: "Could not load your listings.", variant: "destructive" });
+    } finally {
+        setLoading(false);
+    }
+  }, [user, toast]);
+
+  useEffect(() => {
+      fetchListings();
+  }, [fetchListings]);
+
+  const addListing = async (newListing: Omit<Listing, 'id' | 'status'>) => {
+    if (!user) return;
+    try {
+        const response = await fetch('/api/listings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...newListing, userId: user.uid }),
+        });
+        if (!response.ok) throw new Error('Failed to create listing');
+        toast({ title: "Listing Added!", description: `${newListing.name} is now live.` });
+        await fetchListings(); // Refetch to show the new listing
+    } catch (error) {
+        toast({ title: "Error", description: "Could not create your listing.", variant: "destructive" });
+    }
   };
 
   return (
-    <VendorContext.Provider value={{ listings, addListing }}>
+    <VendorContext.Provider value={{ listings, loading, addListing }}>
       {children}
     </VendorContext.Provider>
   );

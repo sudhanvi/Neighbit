@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -11,6 +11,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
+import { logger } from '@/lib/logger';
+import apiClient from '@/lib/api-client'; // <-- NEW IMPORT
 
 export default function CreateProfilePage() {
     const { user } = useAuth();
@@ -26,7 +28,7 @@ export default function CreateProfilePage() {
     const [pincode, setPincode] = useState('');
     const [flatNumber, setFlatNumber] = useState('');
     const [residencyType, setResidencyType] = useState('owner');
-    
+
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!user) {
@@ -36,38 +38,27 @@ export default function CreateProfilePage() {
         setLoading(true);
 
         try {
-            const response = await fetch('/api/profiles', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    userId: user.uid,
-                    fullName,
-                    societyName,
-                    address,
-                    city,
-                    state,
-                    pincode,
-                    flatNumber,
-                    residencyType,
-                    role: 'resident',
-                }),
-            });
+            const profilePayload = {
+                userId: user.uid,
+                fullName, societyName, address, city, state, pincode, flatNumber, residencyType,
+                role: 'resident',
+            };
 
-            if (!response.ok) {
-                throw new Error('Failed to create profile');
-            }
+            // Using the new, cleaner apiClient
+            await apiClient.post('/api/profiles', profilePayload);
 
             toast({
                 title: "Profile Created!",
                 description: "Welcome to Neighbit! You're all set.",
             });
             
-            localStorage.setItem('profileComplete', 'true'); // We'll keep this for now
-            router.push('/dashboard');
+            // This would be replaced by refetching profile data in a real app
+            window.location.href = '/dashboard';
 
-        } catch (error) {
-            console.error(error);
-            toast({ title: "Error", description: "Could not create your profile. Please try again.", variant: "destructive"});
+        } catch (error: any) {
+            // The apiClient now throws a structured error
+            toast({ title: "Error", description: error.message || "Could not create your profile.", variant: "destructive"});
+            logger.error('Failed to create profile', { error });
         } finally {
             setLoading(false);
         }
@@ -99,9 +90,7 @@ export default function CreateProfilePage() {
                                 </div>
                             </div>
                         </div>
-                        
                         <Separator/>
-
                         <div className="space-y-4">
                             <div className="space-y-2">
                                 <Label>Society Details</Label>
@@ -130,9 +119,7 @@ export default function CreateProfilePage() {
                                 </div>
                             </div>
                         </div>
-
                         <Separator/>
-
                         <div className="space-y-4">
                              <Label>Residence Details</Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

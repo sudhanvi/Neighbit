@@ -16,17 +16,17 @@ function CreatePoolForm({ societyName, onPoolCreated }: { societyName: string; o
 
     const handleCreatePool = async () => {
         if (!user) return;
-        const idToken = await user.getIdToken();
         
         // This is a simplified version. A full form would be in a Dialog/Modal.
         const poolName = prompt("Enter new pool name (e.g., Diwali Celebration 2025):");
         if (poolName) {
-             try {
+            try {
+                const idToken = await user.getIdToken(true); // Force refresh the token
                 const response = await fetch('/api/finance/pools', {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${idToken}`
+                        'Authorization': `Bearer ${idToken}` // Send the token
                     },
                     body: JSON.stringify({ name: poolName, societyName: societyName }),
                 });

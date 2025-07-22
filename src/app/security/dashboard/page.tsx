@@ -9,10 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getFirestore, collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
-import { app } from '@/lib/firebase/client'; // <-- CORRECTED IMPORT
+import { app } from '@/lib/firebase/client';
 import type { Visitor } from '@/lib/types';
+import apiClient from '@/lib/api-client';
 
-const SOCIETY_NAME = "Serene Gardens"; 
+const SOCIETY_NAME = "Serene Gardens"; // This would come from the guard's profile
 
 export default function SecurityDashboardPage() {
     const { toast } = useToast();
@@ -40,28 +41,41 @@ export default function SecurityDashboardPage() {
             });
             setLiveVisitors(visitors);
             setIsLogLoading(false);
+        }, (error) => {
+            console.error("Error listening for live visitors:", error);
+            setIsLogLoading(false);
         });
 
         return () => unsubscribe();
     }, []);
 
+    const handleCheckOut = async (visitorId: string) => {
+        try {
+            await apiClient.patch(`/api/visitors/${visitorId}`, { status: 'Checked-out' });
+            toast({ title: "Visitor Checked Out", description: "The log has been updated." });
+        } catch (error: any) {
+             toast({ title: "Error", description: error.message || `Could not check out visitor.`, variant: "destructive" });
+        }
+    };
+    
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setLoading(true);
         try {
-            const response = await fetch('/api/visitors', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ visitorName, flatNumber, vehicleNumber, societyName: SOCIETY_NAME }),
-            });
-            if (!response.ok) throw new Error('Failed to check-in visitor');
+            await apiClient.post('/api/visitors', { visitorName, flatNumber, vehicleNumber, societyName: SOCIETY_NAME });
             toast({ title: "Notification Sent!", description: `Resident of ${flatNumber} has been notified.` });
             setVisitorName(''); setFlatNumber(''); setVehicleNumber('');
-        } catch (error) {
-            toast({ title: "Error", description: "Could not process check-in.", variant: "destructive" });
+        } catch (error: any) {
+            toast({ title: "Error", description: error.message || "Could not process check-in.", variant: "destructive" });
         } finally {
             setLoading(false);
         }
+    };
+
+    const statusVariant: Record<string, 'default' | 'secondary' | 'destructive'> = {
+        'Pending': 'secondary',
+        'Approved': 'default',
+        'Denied': 'destructive'
     };
 
     return (
@@ -82,7 +96,7 @@ export default function SecurityDashboardPage() {
                 <Card>
                     <CardHeader><CardTitle>Live Visitor Log</CardTitle><CardDescription>Visitors awaiting approval or currently inside.</CardDescription></CardHeader>
                     <CardContent>
-                        {isLogLoading ? <Loader2 className="animate-spin" /> : (
+                        {isLogLoading ? <div className="flex justify-center items-center h-40"><Loader2 className="animate-spin" /></div> : (
                         <Table>
                             <TableHeader><TableRow><TableHead>Visitor</TableHead><TableHead>Flat</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
                             <TableBody>
@@ -90,8 +104,8 @@ export default function SecurityDashboardPage() {
                                     <TableRow key={v.id}>
                                         <TableCell>{v.visitorName}</TableCell>
                                         <TableCell>{v.flatNumber}</TableCell>
-                                        <TableCell><Badge variant={v.status === 'Approved' ? 'default' : 'secondary'}>{v.status}</Badge></TableCell>
-                                        <TableCell><Button variant="outline" size="sm" disabled={v.status !== 'Approved'}>Check-out</Button></TableCell>
+                                        <TableCell><Badge variant={statusVariant[v.status]}>{v.status}</Badge></TableCell>
+                                        <TableCell><Button variant="outline" size="sm" onClick={() => handleCheckOut(v.id)} disabled={v.status !== 'Approved'}>Check-out</Button></TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

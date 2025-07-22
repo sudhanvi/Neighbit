@@ -17,6 +17,20 @@ interface Resident {
     role: 'resident' | 'admin';
 }
 
+function DirectorySkeleton() {
+    return (
+        <div className="space-y-2">
+            {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex items-center space-x-4 p-2">
+                    <Skeleton className="h-8 w-1/4" />
+                    <Skeleton className="h-8 w-1/2" />
+                    <Skeleton className="h-8 w-1/4" />
+                </div>
+            ))}
+        </div>
+    )
+}
+
 export default function DirectoryPage() {
     const [residents, setResidents] = useState<Resident[]>([]);
     const [loading, setLoading] = useState(true);
@@ -39,8 +53,10 @@ export default function DirectoryPage() {
     }, [profile, toast]);
 
     useEffect(() => {
-        fetchResidents();
-    }, [fetchResidents]);
+        if (profile) {
+            fetchResidents();
+        }
+    }, [profile, fetchResidents]);
 
     return (
         <div className="space-y-6">
@@ -59,9 +75,7 @@ export default function DirectoryPage() {
                 </CardHeader>
                 <CardContent>
                     {loading ? (
-                        <div className="space-y-2">
-                           {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
-                        </div>
+                        <DirectorySkeleton />
                     ) : (
                         <Table>
                             <TableHeader>
@@ -82,7 +96,7 @@ export default function DirectoryPage() {
                                         </TableCell>
                                          <TableCell>
                                             <Badge variant="outline" className="capitalize">{resident.residencyType}</Badge>
-                                        </TableCell>
+                                         </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

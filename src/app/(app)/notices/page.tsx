@@ -2,12 +2,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { NoticeCard } from '@/components/notices/notice-card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Megaphone } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Notice } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function NoticesPage() {
     const [notices, setNotices] = useState<Notice[]>([]);
@@ -31,17 +32,8 @@ export default function NoticesPage() {
     }, [profile, toast]);
 
     useEffect(() => {
-        fetchNotices();
-    }, [fetchNotices]);
-
-    if (loading) {
-        return (
-            <div className="space-y-6">
-                <div className="flex justify-between items-center"><div className="space-y-2"><Skeleton className="h-8 w-64" /><Skeleton className="h-4 w-80" /></div><Skeleton className="h-10 w-36" /></div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"><Skeleton className="h-48 rounded-lg" /><Skeleton className="h-48 rounded-lg" /><Skeleton className="h-48 rounded-lg" /></div>
-            </div>
-        )
-    }
+        if(profile) fetchNotices();
+    }, [profile, fetchNotices]);
 
     return (
         <div className="space-y-6">
@@ -59,11 +51,24 @@ export default function NoticesPage() {
                     </Button>
                 )}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {notices.map((notice) => (
-                    <NoticeCard key={notice.id} notice={notice} />
-                ))}
-            </div>
+            {loading ? (
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <Skeleton className="h-48 rounded-lg" /><Skeleton className="h-48 rounded-lg" /><Skeleton className="h-48 rounded-lg" />
+                </div>
+            ) : notices.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {notices.map((notice) => (
+                        <NoticeCard key={notice.id} notice={notice} />
+                    ))}
+                </div>
+            ) : (
+                <EmptyState 
+                    Icon={Megaphone}
+                    title="No Notices Yet"
+                    description="There are no announcements on the notice board right now."
+                    action={profile?.role === 'admin' ? { label: "Post the First Notice", href: "/notices/new" } : undefined}
+                />
+            )}
         </div>
     );
 }

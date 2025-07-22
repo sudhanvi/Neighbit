@@ -11,7 +11,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import type { Visitor } from '@/lib/types';
 import { getFirestore, collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
-import { app } from '@/lib/firebase/client'; // <-- CORRECTED IMPORT
+import { app } from '@/lib/firebase/client';
+import apiClient from '@/lib/api-client';
 
 function VisitorApprovalCard() {
     const { profile } = useAuth();
@@ -38,21 +39,19 @@ function VisitorApprovalCard() {
             });
             setPendingVisitors(visitors);
             setLoading(false);
+        }, (error) => {
+            console.error("Error listening for visitors:", error);
+            setLoading(false);
         });
         return () => unsubscribe();
     }, [profile]);
 
     const handleApproval = async (visitorId: string, action: 'Approved' | 'Denied') => {
         try {
-            const response = await fetch(`/api/visitors/${visitorId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: action }),
-            });
-            if (!response.ok) throw new Error(`Failed to ${action.toLowerCase()} visitor`);
+            await apiClient.patch(`/api/visitors/${visitorId}`, { status: action });
             toast({ title: `Visitor ${action}!`, description: `The security guard has been notified.` });
-        } catch (error) {
-            toast({ title: "Error", description: `Could not process your request.`, variant: "destructive" });
+        } catch (error: any) {
+            toast({ title: "Error", description: error.message || `Could not process your request.`, variant: "destructive" });
         }
     };
 

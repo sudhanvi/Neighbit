@@ -1,32 +1,30 @@
 import { NextResponse } from 'next/server';
-import { getFirestore, collection, getDocs, query, where, orderBy } from 'firebase/firestore';
-import { app } from '@/lib/firebase';
+import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase/admin';
 
-const db = getFirestore(app);
+// A simplified type for the directory view
+interface Resident {
+    id: string;
+    fullName: string;
+    flatNumber: string;
+    residencyType: 'owner' | 'tenant';
+    role: 'resident' | 'admin';
+}
 
 // GET: Fetch all residents for a given society
 export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
         const societyName = searchParams.get('societyName');
-
         if (!societyName) {
             return NextResponse.json({ error: 'Society name is required' }, { status: 400 });
         }
-
-        const usersRef = collection(db, "users");
-        // Create a query to find all users belonging to the specified society
-        const q = query(
-            usersRef, 
-            where("societyName", "==", societyName),
-            orderBy("flatNumber", "asc") // Order by flat number
-        );
-
+        const usersRef = collection(adminDb, "users");
+        const q = query(usersRef, where("societyName", "==", societyName), orderBy("flatNumber", "asc"));
         const querySnapshot = await getDocs(q);
-        const residents: object[] = [];
+        const residents: Resident[] = [];
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            // We only return non-sensitive data to the client
             residents.push({ 
                 id: doc.id, 
                 fullName: data.fullName,
@@ -35,10 +33,8 @@ export async function GET(request: Request) {
                 role: data.role
             });
         });
-
         return NextResponse.json(residents, { status: 200 });
     } catch (error) {
-        console.error('Error fetching residents:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }

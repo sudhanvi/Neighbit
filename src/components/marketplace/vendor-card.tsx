@@ -1,3 +1,4 @@
+'use client'; // This component is interactive, so it should be a client component
 import Image from 'next/image';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,13 +15,13 @@ export function VendorCard({ vendor }: VendorCardProps) {
     return (
         <Card className="overflow-hidden transition-all hover:shadow-lg">
             <CardHeader className="p-0">
-                <div className="relative">
+                <div className="relative h-40 w-full">
                     <Image
                         src={vendor.image}
                         alt={vendor.name}
-                        width={400}
-                        height={300}
-                        className="w-full h-40 object-cover"
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     />
                     {vendor.isVerified && (
                         <Badge variant="default" className="absolute top-2 right-2 gap-1 bg-primary/80 backdrop-blur-sm">

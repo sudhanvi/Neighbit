@@ -1,66 +1,67 @@
 import { NextResponse } from 'next/server';
-import { getFirestore, collection, addDoc, getDocs, query, where, orderBy } from 'firebase/firestore';
-import { app } from '@/lib/firebase';
+import { collection, addDoc, getDocs, query, orderBy, limit, startAfter, DocumentSnapshot, getDoc, doc } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase/admin';
+import type { Complaint } from '@/lib/types';
 
-const db = getFirestore(app);
-
-// Function to handle POST requests to /api/complaints (Create a new complaint)
+// ... (POST function remains the same)
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { userId, residentName, flatNumber, societyName, title, description, category } = body;
+    const { userId, residentName, flatNumber, societyId, title, description, category } = body;
 
-    if (!userId || !residentName || !flatNumber || !societyName || !title || !description || !category) {
+    if (!societyId || !userId || !title) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
-
-    // Add a new document with a generated ID to the "complaints" collection
-    const docRef = await addDoc(collection(db, "complaints"), {
-      userId,
-      residentName,
-      flatNumber,
-      societyName,
-      title,
-      description,
-      category,
-      status: 'Pending', // Default status for new complaints
+    const complaintsSubcollectionRef = collection(adminDb, "societies", societyId, "complaints");
+    const docRef = await addDoc(complaintsSubcollectionRef, {
+      userId, residentName, flatNumber, title, description, category,
+      status: 'Pending',
       date: new Date().toISOString(),
     });
-
     return NextResponse.json({ message: 'Complaint filed successfully', id: docRef.id }, { status: 201 });
   } catch (error) {
-    console.error('Error creating complaint:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
 
-// Function to handle GET requests to /api/complaints (Fetch all complaints for a society)
+// GET: Fetch complaints with pagination
 export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
-        const societyName = searchParams.get('societyName');
+        const societyId = searchParams.get('societyId');
+        const lastVisibleId = searchParams.get('lastVisible');
+        const pageSize = 5; // Number of documents to fetch per page
 
-        if (!societyName) {
-            return NextResponse.json({ error: 'Society name is required' }, { status: 400 });
+        if (!societyId) {
+            return NextResponse.json({ error: 'Society ID is required' }, { status: 400 });
         }
 
-        const complaintsRef = collection(db, "complaints");
-        // Create a query against the collection
-        const q = query(
-            complaintsRef, 
-            where("societyName", "==", societyName),
-            orderBy("date", "desc") // Show the newest complaints first
-        );
+        const complaintsSubcollectionRef = collection(adminDb, "societies", societyId, "complaints");
+        
+        let q;
+        if (lastVisibleId) {
+            const lastVisibleDocRef = doc(adminDb, "societies", societyId, "complaints", lastVisibleId);
+            const lastVisibleDoc = await getDoc(lastVisibleDocRef);
+            if (!lastVisibleDoc.exists()) {
+                 return NextResponse.json({ error: 'Invalid cursor' }, { status: 400 });
+            }
+            q = query(complaintsSubcollectionRef, orderBy("date", "desc"), startAfter(lastVisibleDoc), limit(pageSize));
+        } else {
+            q = query(complaintsSubcollectionRef, orderBy("date", "desc"), limit(pageSize));
+        }
 
         const querySnapshot = await getDocs(q);
-        const complaints: object[] = [];
+        const complaints: Complaint[] = [];
         querySnapshot.forEach((doc) => {
-            complaints.push({ id: doc.id, ...doc.data() });
+            complaints.push({ id: doc.id, ...doc.data() } as Complaint);
         });
 
-        return NextResponse.json(complaints, { status: 200 });
+        // Get the ID of the last document for the next page's cursor
+        const nextCursor = querySnapshot.docs.length === pageSize ? querySnapshot.docs[querySnapshot.docs.length - 1].id : null;
+
+        return NextResponse.json({ complaints, nextCursor }, { status: 200 });
     } catch (error) {
-        console.error('Error fetching complaints:', error);
+        console.error("Error fetching complaints with pagination: ", error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
