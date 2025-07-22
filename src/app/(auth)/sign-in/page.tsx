@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { auth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase/client'; // <-- CORRECTED IMPORT
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -179,9 +179,12 @@ export default function SignInPage() {
             </Tabs>
         </CardContent>
         <CardFooter className="flex justify-center">
+          <p className="text-sm text-muted-foreground">
+            Don't have an account?{' '}
             <Button variant="link" className="p-1" onClick={() => router.push('/sign-up')}>
-                Don't have an account? Sign Up
+              Sign Up
             </Button>
+          </p>
         </CardFooter>
       </Card>
       <div id="recaptcha-container"></div>

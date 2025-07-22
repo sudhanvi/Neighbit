@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +21,6 @@ export function VendorCard({ vendor }: VendorCardProps) {
                         width={400}
                         height={300}
                         className="w-full h-40 object-cover"
-                        data-ai-hint={vendor['data-ai-hint']}
                     />
                     {vendor.isVerified && (
                         <Badge variant="default" className="absolute top-2 right-2 gap-1 bg-primary/80 backdrop-blur-sm">
@@ -41,7 +41,9 @@ export function VendorCard({ vendor }: VendorCardProps) {
                         <span>{vendor.rating.toFixed(1)}</span>
                     </div>
                 </div>
-                <Button className="w-full mt-4">View Products</Button>
+                <Button asChild className="w-full mt-4">
+                    <Link href={`/marketplace/${vendor.id}`}>View Products</Link>
+                </Button>
             </CardContent>
         </Card>
     );

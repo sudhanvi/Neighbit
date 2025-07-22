@@ -6,6 +6,7 @@ import { AppSidebar } from '@/components/layout/app-sidebar';
 import { AppHeader } from '@/components/layout/app-header';
 import { useAuth } from '@/context/AuthContext';
 import { Loader2 } from 'lucide-react';
+import { CartProvider } from '@/context/CartContext';
 
 export default function AppLayout({
   children,
@@ -23,6 +24,14 @@ export default function AppLayout({
         return;
       }
       
+      // We will now handle admin redirects based on a specific 'admin' role, not 'owner' status
+      if (profile?.role === 'admin') {
+         if (!pathname.startsWith('/admin')) {
+            router.push('/admin/dashboard');
+         }
+         return;
+      }
+
       if (profile?.role === 'vendor') {
         if (!pathname.startsWith('/vendor')) {
             router.push('/vendor/dashboard');
@@ -53,6 +62,7 @@ export default function AppLayout({
 
   if (user) {
     return (
+      <CartProvider>
         <SidebarProvider>
             <AppSidebar />
             <SidebarInset className="bg-background">
@@ -60,6 +70,7 @@ export default function AppLayout({
                 <main className="flex-1 p-4 sm:p-6">{children}</main>
             </SidebarInset>
         </SidebarProvider>
+      </CartProvider>
     );
   }
 

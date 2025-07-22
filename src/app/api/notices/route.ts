@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getFirestore, collection, addDoc, getDocs, query, where, orderBy } from 'firebase/firestore';
-import { app } from '@/lib/firebase';
+import { collection, addDoc, getDocs, query, where, orderBy, doc, getDoc } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase'; // Use adminDb for secure backend operations
 
-const db = getFirestore(app);
-
-// Function to handle POST requests to /api/notices (Create a new notice)
+// POST: Create a new notice (Admin only)
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -13,8 +11,16 @@ export async function POST(request: Request) {
     if (!userId || !author || !societyName || !title || !content) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
+    
+    // SERVER-SIDE ROLE VERIFICATION
+    const userProfileRef = doc(adminDb, "users", userId);
+    const userDoc = await getDoc(userProfileRef);
 
-    const docRef = await addDoc(collection(db, "notices"), {
+    if (!userDoc.exists() || userDoc.data()?.role !== 'admin') {
+        return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
+    }
+
+    const docRef = await addDoc(collection(adminDb, "notices"), {
       userId,
       author,
       societyName,
@@ -30,7 +36,7 @@ export async function POST(request: Request) {
   }
 }
 
-// Function to handle GET requests to /api/notices (Fetch all notices for a society)
+// GET: Fetch all notices for a society (accessible by all residents)
 export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
@@ -40,7 +46,7 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: 'Society name is required' }, { status: 400 });
         }
 
-        const noticesRef = collection(db, "notices");
+        const noticesRef = collection(adminDb, "notices");
         const q = query(
             noticesRef, 
             where("societyName", "==", societyName),

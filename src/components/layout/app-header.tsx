@@ -1,32 +1,19 @@
-﻿'use client';
+'use client';
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase/client'; // <-- CORRECTED IMPORT
 import { useToast } from '@/hooks/use-toast';
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { Search, Bell } from 'lucide-react';
-import { user } from '@/lib/data';
+import { Search, Bell, ShoppingCart } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 
 function getBreadcrumbs(pathname: string) {
     const parts = pathname.split('/').filter(part => part);
@@ -43,11 +30,13 @@ export function AppHeader() {
   const breadcrumbs = getBreadcrumbs(pathname);
   const router = useRouter();
   const { toast } = useToast();
+  const { profile } = useAuth();
+  const { itemCount } = useCart();
 
   const handleLogout = async () => {
     try {
       await signOut(auth);
-      localStorage.removeItem('profileComplete'); // Clear profile status on logout
+      localStorage.clear();
       toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
       router.push('/sign-in');
     } catch (error) {
@@ -58,7 +47,6 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-card/80 backdrop-blur-sm px-4 md:px-6">
       <SidebarTrigger className="md:hidden" />
-
       <div className="hidden md:flex">
          <Breadcrumb>
             <BreadcrumbList>
@@ -79,7 +67,6 @@ export function AppHeader() {
             </BreadcrumbList>
         </Breadcrumb>
       </div>
-
       <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
         <form className="ml-auto flex-1 sm:flex-initial">
           <div className="relative">
@@ -91,6 +78,15 @@ export function AppHeader() {
             />
           </div>
         </form>
+        <Button variant="ghost" size="icon" className="rounded-full relative">
+            <ShoppingCart className="h-5 w-5" />
+            {itemCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                    {itemCount}
+                </span>
+            )}
+            <span className="sr-only">Open cart</span>
+        </Button>
         <Button variant="ghost" size="icon" className="rounded-full">
             <Bell className="h-5 w-5" />
             <span className="sr-only">Toggle notifications</span>
@@ -99,18 +95,16 @@ export function AppHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">
               <Avatar className="h-8 w-8">
-                <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                <AvatarImage src={profile?.avatar} alt={profile?.fullName} />
+                <AvatarFallback>{profile?.fullName?.charAt(0) || 'U'}</AvatarFallback>
               </Avatar>
               <span className="sr-only">Toggle user menu</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>{profile?.fullName || 'My Account'}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/profile">Profile</Link>
-            </DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
             <DropdownMenuItem>Support</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>

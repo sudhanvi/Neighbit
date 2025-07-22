@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { auth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase/client'; // <-- CORRECTED IMPORT
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from '@/context/AuthContext';
@@ -21,16 +21,8 @@ const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
 export default function SignUpPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(false);
   const [businessName, setBusinessName] = useState('');
-
-    useEffect(() => {
-    if (!authLoading && user) {
-        const role = localStorage.getItem('userRole');
-        router.push(role === 'vendor' ? '/vendor/dashboard' : '/dashboard');
-    }
-  }, [user, authLoading, router]);
 
   const handleGoogleSignUp = async (role: 'resident' | 'vendor') => {
     const provider = new GoogleAuthProvider();
@@ -54,14 +46,6 @@ export default function SignUpPage() {
       }
       localStorage.setItem('userRole', 'vendor');
       router.push('/vendor/create-profile');
-  }
-  
-  if (authLoading || user) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
   }
 
   return (

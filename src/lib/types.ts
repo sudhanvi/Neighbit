@@ -19,7 +19,6 @@ export type Vendor = {
   image: string;
   isVerified: boolean;
   rating: number;
-  'data-ai-hint': string;
 };
 
 export type Notice = {
@@ -52,7 +51,6 @@ export type LocalService = {
     icon: LucideIcon;
 };
 
-// New types for the finance module
 export type FinancialPool = {
     id: string;
     name: string;
@@ -65,7 +63,7 @@ export type FinancialPool = {
 };
 
 export type Transaction = {
-    id: string;
+    id:string;
     poolId: string;
     residentName: string;
     flatNumber: string;
@@ -73,4 +71,35 @@ export type Transaction = {
     type: 'contribution' | 'expense';
     description: string;
     date: string;
+};
+
+export type Visitor = {
+    id: string;
+    visitorName: string;
+    flatNumber: string;
+    vehicleNumber: string;
+    societyName: string;
+    checkInTime: string;
+    checkOutTime?: string;
+    status: 'Pending' | 'Approved' | 'Denied' | 'Checked-out';
+};
+
+// New types for Facility Bookings
+export type Facility = {
+    id: string;
+    name: string;
+    description: string;
+    image: string;
+    bookingCost: number; // Cost per slot
+};
+
+export type Booking = {
+    id: string;
+    facilityId: string;
+    userId: string;
+    residentName: string;
+    flatNumber: string;
+    bookingDate: string;
+    timeSlot: string; // e.g., "4 PM - 6 PM"
+    status: 'Confirmed' | 'Pending Payment';
 };

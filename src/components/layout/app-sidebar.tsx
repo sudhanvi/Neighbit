@@ -4,9 +4,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase/client'; // <-- CORRECTED IMPORT
 import { Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from '@/components/ui/sidebar';
-import { LayoutDashboard, Wrench, ShoppingCart, Megaphone, LifeBuoy, LogOut, ChevronDown, UserCircle, Users, Building, Landmark } from 'lucide-react';
+import { LayoutDashboard, Wrench, ShoppingCart, Megaphone, LifeBuoy, LogOut, ChevronDown, UserCircle, Users, Building, Landmark, Vote, CalendarDays, BookUser } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
 import { useToast } from '@/hooks/use-toast';
 
@@ -14,9 +14,12 @@ const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/complaints', label: 'Complaints', icon: Wrench },
   { href: '/notices', label: 'Notices', icon: Megaphone },
+  { href: '/directory', label: 'Directory', icon: BookUser },
   { href: '/finances', label: 'Society Finances', icon: Landmark },
+  { href: '/facilities', label: 'Book Facilities', icon: CalendarDays },
   { href: '/visitors', label: 'Visitor Log', icon: Users },
   { href: '/property-listings', label: 'Property', icon: Building },
+  { href: '/society-admin', label: 'Society Admin', icon: Vote },
 ];
 
 const marketplaceSubItems = [
