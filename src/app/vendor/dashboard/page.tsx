@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { DollarSign, Package, ShoppingCart } from 'lucide-react';
 import { useVendor } from '@/context/VendorContext';
+import apiClient from '@/lib/api-client';
 
 interface EarningsData {
     totalRevenue: number;
@@ -21,9 +22,7 @@ export default function VendorDashboardPage() {
     const fetchEarnings = useCallback(async () => {
         setEarningsLoading(true);
         try {
-            const response = await fetch('/api/earnings');
-            if (!response.ok) throw new Error('Failed to fetch earnings');
-            const data = await response.json();
+            const data = await apiClient.get<EarningsData>('/api/earnings');
             setEarnings(data);
         } catch (error) {
             toast({ title: "Error", description: "Could not load earnings data.", variant: "destructive" });

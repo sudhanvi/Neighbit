@@ -1,155 +1,78 @@
 'use client';
-import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { logger } from '@/lib/logger';
-import apiClient from '@/lib/api-client'; // <-- NEW IMPORT
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import apiClient from '@/lib/api-client';
+
+const formSchema = z.object({
+  fullName: z.string().min(3),
+  societyName: z.string().min(5),
+  address: z.string().min(5),
+  city: z.string().min(2),
+  state: z.string().min(2),
+  pincode: z.string().length(6),
+  flatNumber: z.string().min(1),
+  residencyType: z.enum(['owner', 'tenant']),
+});
+
+type ProfileFormValues = z.infer<typeof formSchema>;
 
 export default function CreateProfilePage() {
     const { user } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
-    const [loading, setLoading] = useState(false);
     
-    const [fullName, setFullName] = useState(user?.displayName || '');
-    const [societyName, setSocietyName] = useState('');
-    const [address, setAddress] = useState('');
-    const [city, setCity] = useState('');
-    const [state, setState] = useState('');
-    const [pincode, setPincode] = useState('');
-    const [flatNumber, setFlatNumber] = useState('');
-    const [residencyType, setResidencyType] = useState('owner');
+    const form = useForm<ProfileFormValues>({
+        resolver: zodResolver(formSchema),
+        defaultValues: { fullName: user?.displayName || '', residencyType: 'owner' },
+    });
 
-    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        if (!user) {
-            toast({ title: "Error", description: "You must be logged in to create a profile.", variant: "destructive"});
-            return;
-        }
-        setLoading(true);
-
+    const onSubmit = async (data: ProfileFormValues) => {
+        if (!user) return;
         try {
-            const profilePayload = {
-                userId: user.uid,
-                fullName, societyName, address, city, state, pincode, flatNumber, residencyType,
-                role: 'resident',
-            };
-
-            // Using the new, cleaner apiClient
-            await apiClient.post('/api/profiles', profilePayload);
-
-            toast({
-                title: "Profile Created!",
-                description: "Welcome to Neighbit! You're all set.",
-            });
-            
-            // This would be replaced by refetching profile data in a real app
+            await apiClient.post('/api/profiles', { userId: user.uid, ...data });
+            toast({ title: "Profile Created!", description: "Welcome to Neighbit!" });
             window.location.href = '/dashboard';
-
         } catch (error: any) {
-            // The apiClient now throws a structured error
-            toast({ title: "Error", description: error.message || "Could not create your profile.", variant: "destructive"});
-            logger.error('Failed to create profile', { error });
-        } finally {
-            setLoading(false);
+            toast({ title: "Error", description: error.message, variant: "destructive"});
         }
     };
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-muted/40">
+        <div className="flex items-center justify-center min-h-screen p-4 bg-muted/40">
             <Card className="w-full max-w-lg">
-                <CardHeader>
-                    <CardTitle className="text-2xl">Create Your Profile</CardTitle>
-                    <CardDescription>
-                        A few more details to get you started in your community.
-                    </CardDescription>
-                </CardHeader>
-                <form onSubmit={handleSubmit}>
-                    <CardContent className="space-y-6">
-                        <div className="space-y-2">
-                             <Label>Personal Details</Label>
-                            <div className="flex items-center gap-4">
-                                <div className="relative">
-                                    <Avatar className="h-20 w-20">
-                                        <AvatarImage src={user?.photoURL ?? undefined} alt={user?.displayName || ''} />
-                                        <AvatarFallback>{fullName.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
-                                    </Avatar>
-                                </div>
-                                <div className="grid gap-2 flex-1">
-                                    <Label htmlFor="fullName">Full Name</Label>
-                                    <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Jane Doe" required />
-                                </div>
-                            </div>
-                        </div>
-                        <Separator/>
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label>Society Details</Label>
-                                <p className="text-xs text-muted-foreground">Search for your society or enter new details to register it.</p>
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="societyName">Society / Building Name</Label>
-                                <Input id="societyName" value={societyName} onChange={(e) => setSocietyName(e.target.value)} placeholder="e.g., Serene Gardens" required />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="address">Address Line</Label>
-                                <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="e.g., 123 Green Valley" required />
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="city">City</Label>
-                                    <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Hyderabad" required />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="state">State</Label>
-                                    <Input id="state" value={state} onChange={(e) => setState(e.target.value)} placeholder="Telangana" required />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="pincode">Pincode</Label>
-                                    <Input id="pincode" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="500001" required />
-                                </div>
-                            </div>
-                        </div>
-                        <Separator/>
-                        <div className="space-y-4">
-                             <Label>Residence Details</Label>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="flatNumber">Flat / House Number</Label>
-                                    <Input id="flatNumber" value={flatNumber} onChange={(e) => setFlatNumber(e.target.value)} placeholder="e.g., A-502" required />
-                                </div>
-                                 <div className="grid gap-2">
-                                    <Label>Residency Type</Label>
-                                    <RadioGroup value={residencyType} onValueChange={setResidencyType} className="flex items-center gap-4 pt-2">
-                                        <div className="flex items-center space-x-2">
-                                            <RadioGroupItem value="owner" id="owner" />
-                                            <Label htmlFor="owner">Owner</Label>
-                                        </div>
-                                        <div className="flex items-center space-x-2">
-                                            <RadioGroupItem value="tenant" id="tenant" />
-                                            <Label htmlFor="tenant">Tenant</Label>
-                                        </div>
-                                    </RadioGroup>
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                    <CardFooter>
-                        <Button type="submit" className="w-full" disabled={loading}>
-                            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Complete Profile
-                        </Button>
-                    </CardFooter>
-                </form>
+                <CardHeader><CardTitle>Create Your Profile</CardTitle><CardDescription>A few more details to get you started.</CardDescription></CardHeader>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                        <CardContent className="space-y-4">
+                             <FormField control={form.control} name="fullName" render={({ field }) => (<FormItem><FormLabel>Full Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                             <Separator/>
+                             <FormField control={form.control} name="societyName" render={({ field }) => (<FormItem><FormLabel>Society / Building Name</FormLabel><FormControl><Input placeholder="e.g., Serene Gardens" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                             <FormField control={form.control} name="address" render={({ field }) => (<FormItem><FormLabel>Address Line</FormLabel><FormControl><Input placeholder="e.g., 123 Green Valley" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                             <div className="grid grid-cols-3 gap-4">
+                                <FormField control={form.control} name="city" render={({ field }) => (<FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                <FormField control={form.control} name="state" render={({ field }) => (<FormItem><FormLabel>State</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                <FormField control={form.control} name="pincode" render={({ field }) => (<FormItem><FormLabel>Pincode</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                             </div>
+                             <Separator/>
+                             <div className="grid grid-cols-2 gap-4">
+                                 <FormField control={form.control} name="flatNumber" render={({ field }) => (<FormItem><FormLabel>Flat / House Number</FormLabel><FormControl><Input placeholder="e.g., A-502" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                 <FormField control={form.control} name="residencyType" render={({ field }) => (<FormItem><FormLabel>Residency Type</FormLabel><FormControl><RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex items-center gap-4 pt-2"><RadioGroupItem value="owner" id="owner" /><Label htmlFor="owner">Owner</Label><RadioGroupItem value="tenant" id="tenant" /><Label htmlFor="tenant">Tenant</Label></RadioGroup></FormControl><FormMessage /></FormItem>)} />
+                             </div>
+                        </CardContent>
+                        <CardFooter><Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>Complete Profile</Button></CardFooter>
+                    </form>
+                </Form>
             </Card>
         </div>
     );

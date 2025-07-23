@@ -1,78 +1,42 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { useAuth } from '@/context/AuthContext';
 import type { Complaint } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useDashboard } from '@/context/DashboardContext';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 
 const statusVariant: Record<Complaint['status'], 'default' | 'secondary' | 'destructive' | 'outline'> = {
-    'Pending': 'destructive',
-    'In Progress': 'secondary',
-    'Resolved': 'default',
-    'Closed': 'outline'
+    'Pending': 'destructive', 'In Progress': 'secondary', 'Resolved': 'default', 'Closed': 'outline'
 };
 
 export function RecentComplaintsCard() {
-    const [complaints, setComplaints] = useState<Complaint[]>([]);
-    const [loading, setLoading] = useState(true);
-    const { profile } = useAuth();
-
-    const fetchComplaints = useCallback(async () => {
-        if (!profile?.societyName) return;
-        setLoading(true);
-        try {
-            const response = await fetch(`/api/complaints?societyName=${encodeURIComponent(profile.societyName)}`);
-            if (!response.ok) throw new Error('Failed to fetch complaints');
-            const data = await response.json();
-            // Show only the 5 most recent complaints on the dashboard
-            setComplaints(data.slice(0, 5));
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setLoading(false);
-        }
-    }, [profile]);
-
-    useEffect(() => {
-        fetchComplaints();
-    }, [fetchComplaints]);
+    const { recentComplaints, loading } = useDashboard();
 
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Recent Complaints</CardTitle>
-                <CardDescription>A quick look at the latest issues raised in the society.</CardDescription>
+                <CardDescription>A real-time look at the latest issues in the society.</CardDescription>
             </CardHeader>
             <CardContent>
                 {loading ? (
-                    <div className="space-y-2">
-                        <Skeleton className="h-8 w-full" />
-                        <Skeleton className="h-8 w-full" />
-                        <Skeleton className="h-8 w-full" />
-                    </div>
-                ) : (
+                    <TableSkeleton rows={3} cells={3} />
+                ) : recentComplaints.length > 0 ? (
                     <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Flat</TableHead>
-                                <TableHead>Issue</TableHead>
-                                <TableHead>Status</TableHead>
-                            </TableRow>
-                        </TableHeader>
+                        <TableHeader><TableRow><TableHead>Flat</TableHead><TableHead>Issue</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
                         <TableBody>
-                            {complaints.map((complaint) => (
+                            {recentComplaints.map((complaint) => (
                                 <TableRow key={complaint.id}>
                                     <TableCell>{complaint.flatNumber}</TableCell>
                                     <TableCell>{complaint.title}</TableCell>
-                                    <TableCell>
-                                        <Badge variant={statusVariant[complaint.status]}>{complaint.status}</Badge>
-                                    </TableCell>
+                                    <TableCell><Badge variant={statusVariant[complaint.status]}>{complaint.status}</Badge></TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
+                ) : (
+                    <p className="text-sm text-center text-muted-foreground py-4">No recent complaints found.</p>
                 )}
             </CardContent>
         </Card>

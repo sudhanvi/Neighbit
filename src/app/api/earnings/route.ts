@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase/admin';
 import { verifyAuthAndGetProfile } from '@/lib/auth-utils';
+import type { Transaction } from '@/lib/types';
 
-// Dummy transaction data for a vendor
-const transactions = [
-    { id: 'txn_1', date: '2025-07-21', listingName: 'Organic Cow Milk (1L)', amount: 65, status: 'Completed' },
-    { id: 'txn_2', date: '2025-07-20', listingName: 'Fresh Paneer (200g)', amount: 80, status: 'Completed' },
-    { id: 'txn_3', date: '2025-07-19', listingName: 'Organic Cow Milk (1L)', amount: 65, status: 'Completed' },
-    { id: 'txn_4', date: '2025-07-18', listingName: 'Ghee (500ml)', amount: 350, status: 'Completed' },
-];
-
-// GET: Fetch earnings and transaction data for the logged-in vendor (SECURED)
+// GET: Fetch real earnings and transaction data for the logged-in vendor
 export async function GET(request: Request) {
     try {
         const profile = await verifyAuthAndGetProfile();
@@ -17,8 +12,15 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: 'Unauthorized: Vendor access required' }, { status: 403 });
         }
         
-        // In a real app, you would query your 'transactions' collection in Firestore
-        // where the vendorId matches the logged-in user's vendor ID.
+        const transactionsRef = collection(adminDb, "transactions");
+        const q = query(transactionsRef, where("vendorUserId", "==", profile.id));
+
+        const querySnapshot = await getDocs(q);
+        const transactions: Transaction[] = [];
+        querySnapshot.forEach((doc) => {
+            transactions.push({ id: doc.id, ...doc.data() } as Transaction);
+        });
+
         const totalRevenue = transactions.reduce((sum, txn) => sum + txn.amount, 0);
         const totalSales = transactions.length;
 
@@ -30,8 +32,7 @@ export async function GET(request: Request) {
         };
 
         return NextResponse.json(earningsData, { status: 200 });
-
     } catch (error: any) {
-        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: error.message.includes('Authorization') ? 401 : 500 });
+        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
     }
 }

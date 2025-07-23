@@ -1,13 +1,41 @@
 'use client';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-
-// In a real app, this would be fetched from the database
-const hasAdmin = false; 
-const currentAdmin = { name: 'Mr. Sharma', role: 'President', flat: 'A-101' };
+import apiClient from '@/lib/api-client';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SocietyAdminPage() {
+    const [election, setElection] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        apiClient.get('/api/elections')
+            .then(data => setElection(data))
+            .catch(err => {
+                // It's normal for no election to be found, so we don't show an error toast here.
+                console.log(err.message);
+            })
+            .finally(() => setLoading(false));
+    }, []);
+
+    const startElection = async () => {
+        try {
+            const data = await apiClient.post('/api/elections', { name: 'Society Election 2025' });
+            setElection(data);
+            toast({ title: "Election Started!", description: "Residents can now nominate themselves." });
+        } catch (error: any) {
+            toast({ title: "Error", description: error.message, variant: "destructive" });
+        }
+    }
+
+    if (loading) {
+        return <Skeleton className="h-48 w-full" />;
+    }
+
     return (
         <div className="space-y-6">
             <div>
@@ -15,31 +43,28 @@ export default function SocietyAdminPage() {
                 <p className="text-muted-foreground">View current committee members or participate in elections.</p>
             </div>
             
-            {hasAdmin ? (
+            {election ? (
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Current Committee</CardTitle>
-                    </CardHeader>
+                    <CardHeader><CardTitle>Active Election: {(election as any).name}</CardTitle></CardHeader>
                     <CardContent>
-                        <p>{currentAdmin.name} ({currentAdmin.role}) - {currentAdmin.flat}</p>
-                        {/* List other members here */}
+                        <p className="mb-4">An election is currently in progress. Cast your vote now!</p>
+                        <Button asChild>
+                            <Link href={`/society-admin/election?id=${(election as any).id}`}>
+                                View Candidates & Vote
+                            </Link>
+                        </Button>
                     </CardContent>
                 </Card>
             ) : (
                 <Card className="border-primary">
                     <CardHeader>
-                        <CardTitle>No Active Committee Found</CardTitle>
+                        <CardTitle>No Active Election Found</CardTitle>
                         <CardDescription>
-                            Your society does not have an active administration committee set up in Neighbit.
-                            An election is required to select a President, Treasurer, and other members.
+                            Your society does not have an active election. An owner can initiate a new election to select a committee.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <Button asChild>
-                            <Link href="/society-admin/election">
-                                View Election Status & Vote
-                            </Link>
-                        </Button>
+                        <Button onClick={startElection}>Initiate New Election</Button>
                     </CardContent>
                 </Card>
             )}

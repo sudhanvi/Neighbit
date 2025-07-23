@@ -1,67 +1,50 @@
 import { NextResponse } from 'next/server';
-import { collection, addDoc, getDocs, query, orderBy, limit, startAfter, DocumentSnapshot, getDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, orderBy } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import type { Complaint } from '@/lib/types';
+import { verifyAuthAndGetProfile } from '@/lib/auth-utils';
 
-// ... (POST function remains the same)
+// POST: Create a new complaint (SECURED - Resident only)
 export async function POST(request: Request) {
   try {
+    const profile = await verifyAuthAndGetProfile();
     const body = await request.json();
-    const { userId, residentName, flatNumber, societyId, title, description, category } = body;
+    const { title, description, category } = body;
 
-    if (!societyId || !userId || !title) {
+    if (!title || !description || !category) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
-    const complaintsSubcollectionRef = collection(adminDb, "societies", societyId, "complaints");
+    
+    const complaintsSubcollectionRef = collection(adminDb, "societies", profile.societyId, "complaints");
     const docRef = await addDoc(complaintsSubcollectionRef, {
-      userId, residentName, flatNumber, title, description, category,
+      userId: profile.id,
+      residentName: profile.fullName,
+      flatNumber: profile.flatNumber,
+      title, description, category,
       status: 'Pending',
       date: new Date().toISOString(),
     });
+
     return NextResponse.json({ message: 'Complaint filed successfully', id: docRef.id }, { status: 201 });
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
   }
 }
 
-// GET: Fetch complaints with pagination
+// GET: Fetch complaints for the user's society (SECURED)
 export async function GET(request: Request) {
     try {
-        const { searchParams } = new URL(request.url);
-        const societyId = searchParams.get('societyId');
-        const lastVisibleId = searchParams.get('lastVisible');
-        const pageSize = 5; // Number of documents to fetch per page
-
-        if (!societyId) {
-            return NextResponse.json({ error: 'Society ID is required' }, { status: 400 });
-        }
-
-        const complaintsSubcollectionRef = collection(adminDb, "societies", societyId, "complaints");
-        
-        let q;
-        if (lastVisibleId) {
-            const lastVisibleDocRef = doc(adminDb, "societies", societyId, "complaints", lastVisibleId);
-            const lastVisibleDoc = await getDoc(lastVisibleDocRef);
-            if (!lastVisibleDoc.exists()) {
-                 return NextResponse.json({ error: 'Invalid cursor' }, { status: 400 });
-            }
-            q = query(complaintsSubcollectionRef, orderBy("date", "desc"), startAfter(lastVisibleDoc), limit(pageSize));
-        } else {
-            q = query(complaintsSubcollectionRef, orderBy("date", "desc"), limit(pageSize));
-        }
+        const profile = await verifyAuthAndGetProfile();
+        const complaintsSubcollectionRef = collection(adminDb, "societies", profile.societyId, "complaints");
+        const q = query(complaintsSubcollectionRef, orderBy("date", "desc"));
 
         const querySnapshot = await getDocs(q);
-        const complaints: Complaint[] = [];
+        const complaints: object[] = [];
         querySnapshot.forEach((doc) => {
-            complaints.push({ id: doc.id, ...doc.data() } as Complaint);
+            complaints.push({ id: doc.id, ...doc.data() });
         });
 
-        // Get the ID of the last document for the next page's cursor
-        const nextCursor = querySnapshot.docs.length === pageSize ? querySnapshot.docs[querySnapshot.docs.length - 1].id : null;
-
-        return NextResponse.json({ complaints, nextCursor }, { status: 200 });
-    } catch (error) {
-        console.error("Error fetching complaints with pagination: ", error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json(complaints, { status: 200 });
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
     }
 }
