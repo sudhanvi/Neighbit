@@ -1,16 +1,24 @@
-import { initializeApp, getApps, getApp, cert, ServiceAccount } from "firebase-admin/app";
+import { initializeApp, getApps, App, cert, ServiceAccount } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
 const serviceAccount: ServiceAccount = {
     projectId: process.env.FIREBASE_PROJECT_ID,
-    privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
     clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
 };
 
-// Initialize Firebase for the SERVER (Admin SDK)
-const adminApp = !getApps().length ? cert(serviceAccount) : getApp();
+function getAdminApp(): App {
+    const existingApp = getApps().find(app => app.name === 'adminApp');
+    if (existingApp) {
+        return existingApp;
+    }
+    return initializeApp({
+        credential: cert(serviceAccount),
+    }, 'adminApp');
+}
 
+const adminApp = getAdminApp();
 const adminAuth = getAuth(adminApp);
 const adminDb = getFirestore(adminApp);
 

@@ -4,20 +4,17 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase/client';
-import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
+import { collection, query, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuHeader } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Search, Bell, ShoppingCart } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import type { Notification } from '@/lib/types';
-
-function getBreadcrumbs(pathname: string) { const parts = pathname.split('/').filter(Boolean); return [{ href: '/dashboard', label: 'Dashboard' }, ...parts.slice(1).map((part, index) => ({ href: `/${parts.slice(0, index + 2).join('/')}`, label: part.charAt(0).toUpperCase() + part.slice(1) }))]; }
 
 export function AppHeader() {
   const router = useRouter();
@@ -64,7 +61,7 @@ export function AppHeader() {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80">
-                <DropdownMenuHeader><DropdownMenuLabel>Notifications</DropdownMenuLabel></DropdownMenuHeader>
+                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {notifications.length > 0 ? notifications.map(notif => (
                     <DropdownMenuItem key={notif.id} asChild>
@@ -77,7 +74,25 @@ export function AppHeader() {
             </DropdownMenuContent>
         </DropdownMenu>
 
-        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="secondary" size="icon" className="rounded-full"><Avatar className="h-8 w-8"><AvatarImage src={user?.photoURL ?? undefined} alt={profile?.fullName || ''} /><AvatarFallback>{profile?.fullName?.charAt(0) || 'U'}</AvatarFallback></Avatar><span className="sr-only">Toggle user menu</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>{profile?.fullName || 'My Account'}</DropdownMenuLabel><DropdownMenuSeparator /><DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/support">Support</Link></DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" className="rounded-full">
+                    <Avatar className="h-8 w-8">
+                        <AvatarImage src={user?.photoURL ?? undefined} alt={profile?.fullName || ''} />
+                        <AvatarFallback>{profile?.fullName?.charAt(0) || 'U'}</AvatarFallback>
+                    </Avatar>
+                    <span className="sr-only">Toggle user menu</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{profile?.fullName || 'My Account'}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/support">Support</Link></DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

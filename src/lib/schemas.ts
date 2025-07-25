@@ -1,16 +1,13 @@
 import * as z from 'zod';
 
-export const profileSchema = z.object({
-  userId: z.string().min(1, { message: "User ID is required." }),
-  fullName: z.string().min(3, { message: "Full name must be at least 3 characters." }),
-  societyId: z.string().min(1, { message: "Society ID is required." }),
-  societyName: z.string().min(5, { message: "Society name must be at least 5 characters." }),
-  flatNumber: z.string().min(1, { message: "Flat number is required." }),
-  role: z.enum(['resident', 'vendor', 'security', 'admin']),
+export const createProfileSchema = z.object({
+  userId: z.string().min(1),
+  fullName: z.string().min(3, "Full name is required."),
+  societyName: z.string().min(5, "Society name is required."),
+  address: z.string().min(5, "Address is required."),
+  city: z.string().min(2, "City is required."),
+  state: z.string().min(2, "State is required."),
+  pincode: z.string().length(6, "A valid 6-digit pincode is required."),
+  flatNumber: z.string().min(1, "Flat number is required."),
   residencyType: z.enum(['owner', 'tenant']),
-});
-
-// You can add other schemas here as you build out the app
-export const complaintSchema = z.object({
-    // ...
 });
