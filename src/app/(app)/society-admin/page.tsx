@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SocietyAdminPage() {
-    const [election, setElection] = useState(null);
+    const [election, setElection] = useState<Record<string, unknown> | null>(null);
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
 
