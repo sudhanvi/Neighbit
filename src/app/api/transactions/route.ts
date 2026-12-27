@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       residentUserId: profile.id,
       societyId: profile.societyId,
       items: normalizedItems,
-      amount: normalizedItems.reduce((sum, item) => sum + item.amount, 0),
+      amount: normalizedItems.reduce<number>((sum, item) => sum + item.amount, 0),
       currency: 'INR',
       status: 'PendingPayment',
       createdAt,
