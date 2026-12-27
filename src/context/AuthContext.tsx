@@ -1,15 +1,9 @@
 'use client';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client'; // <-- CORRECTED IMPORT
+import { auth } from '@/lib/firebase/client';
+import type { UserProfile } from '@/lib/types';
 
-export interface UserProfile {
-  userId: string;
-  fullName: string;
-  societyName: string;
-  flatNumber: string;
-  role: 'resident' | 'vendor' | 'security' | 'admin';
-}
 interface AuthContextType {
   user: FirebaseUser | null;
   profile: UserProfile | null;
@@ -27,18 +21,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(firebaseUser);
       if (firebaseUser) {
         try {
-          const response = await fetch(`/api/profiles/${firebaseUser.uid}`);
+          const token = await firebaseUser.getIdToken();
+          const response = await fetch(`/api/profiles/${firebaseUser.uid}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           if (response.ok) {
-            const userProfile = await response.json();
+            const userProfile = await response.json() as UserProfile;
             setProfile(userProfile);
             setIsProfileComplete(true);
           } else {
             setProfile(null);
             setIsProfileComplete(false);
           }
-        } catch (error) {
-            setProfile(null);
-            setIsProfileComplete(false);
+        } catch {
+          setProfile(null);
+          setIsProfileComplete(false);
         }
       } else {
         setProfile(null);
@@ -48,16 +45,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
     return () => unsubscribe();
   }, []);
-  return (
-    <AuthContext.Provider value={{ user, profile, loading, isProfileComplete }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, profile, loading, isProfileComplete }}>{children}</AuthContext.Provider>;
 };
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };
