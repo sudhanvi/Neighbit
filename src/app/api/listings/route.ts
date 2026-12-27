@@ -1,53 +1,60 @@
 import { NextResponse } from 'next/server';
-import { collection, addDoc, getDocs, query, where, orderBy } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase/admin';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
+import { z } from 'zod';
 
-// This could be defined in lib/types.ts as well
-interface Listing {
-  id: string;
-  userId: string;
-  name: string;
-  price: number;
-  description: string;
-  status: 'Active' | 'Archived';
-  createdAt: string;
-}
+const createListingSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  price: z.coerce.number().finite().nonnegative().max(10_000_000),
+  description: z.string().trim().max(3000).default(''),
+}).strict();
 
-// Create a new Listing for a Vendor
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { userId, name, price, description } = body;
-    if (!userId || !name || !price) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    const profile = await verifyAuthAndGetProfile();
+    if (profile.role !== 'vendor') return NextResponse.json({ error: 'Vendor access required' }, { status: 403 });
+
+    const parsed = createListingSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid listing data', details: parsed.error.flatten() }, { status: 400 });
     }
-    const docRef = await addDoc(collection(adminDb, "listings"), {
-      userId, name, price: parseFloat(price), description, status: 'Active',
+
+    const listingRef = adminDb.collection('listings').doc();
+    await listingRef.create({
+      ...parsed.data,
+      userId: profile.id,
+      societyId: profile.societyId,
+      status: 'Active',
       createdAt: new Date().toISOString(),
     });
-    return NextResponse.json({ message: 'Listing created', id: docRef.id }, { status: 201 });
+    return NextResponse.json({ message: 'Listing created', id: listingRef.id }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to create listing' }, { status: 500 });
   }
 }
 
-// Fetch all listings for a specific vendor (userId)
 export async function GET(request: Request) {
-    try {
-        const { searchParams } = new URL(request.url);
-        const userId = searchParams.get('userId');
-        if (!userId) {
-            return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
-        }
-        const listingsRef = collection(adminDb, "listings");
-        const q = query(listingsRef, where("userId", "==", userId), orderBy("createdAt", "desc"));
-        const querySnapshot = await getDocs(q);
-        const listings: Listing[] = [];
-        querySnapshot.forEach((doc) => {
-            listings.push({ id: doc.id, ...doc.data() } as Listing);
-        });
-        return NextResponse.json(listings, { status: 200 });
-    } catch (error) {
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  try {
+    const profile = await verifyAuthAndGetProfile();
+    const { searchParams } = new URL(request.url);
+    const requestedUserId = searchParams.get('userId');
+    if (requestedUserId && requestedUserId !== profile.id && profile.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
+
+    const vendorId = requestedUserId ?? profile.id;
+    const snapshot = await adminDb.collection('listings')
+      .where('userId', '==', vendorId)
+      .where('societyId', '==', profile.societyId)
+      .orderBy('createdAt', 'desc')
+      .limit(100).get();
+
+    return NextResponse.json(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to fetch listings' }, { status: 500 });
+  }
 }
