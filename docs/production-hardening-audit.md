@@ -12,8 +12,9 @@
 - Replaced browser-supplied listing price and vendor identity with Firestore values for checkout.
 - Changed order state to `PendingPayment`; a payment-provider webhook must confirm settlement.
 - Added Zod validation and society scoping to complaints, visitors, listings, elections, financial pools and support tickets.
-- Restricted resident complaint reads to the resident's own complaints; administrators can review complaints within their society.
-- Avoided returning private society address data from society search.
+- Restricted resident complaint reads to their own complaints and resident-directory reads to the authenticated society.
+- Restricted visitor approval to the resident attached to that visitor record; only security/admin can check visitors out.
+- Restricted election candidates and voting to authenticated members of the relevant society, validated active elections/candidates, and made nominations/votes idempotent per user/flat.
 
 ## Launch blockers still requiring product / infrastructure work
 
@@ -22,7 +23,7 @@
 3. **Vendor onboarding:** user profiles currently need a trusted way to reach the `vendor` role; do not allow clients to set it themselves.
 4. **Payment provider:** integrate a provider such as Razorpay, verify webhook signatures, implement idempotency and refund/reconciliation handling, and only then mark orders paid.
 5. **Firestore Rules:** independently deny client writes to role, society membership, payment status, financial totals, visitor approvals, and other privileged fields.
-6. **Remaining API review:** analytics still includes hard-coded financial figures; earnings reads legacy `transactions` instead of paid order records; notices need to be moved into society-scoped storage; elections need full nomination/vote permission and audit review; bills/facilities are placeholder data.
+6. **Remaining API review:** analytics still includes hard-coded financial figures; earnings reads legacy `transactions` instead of paid order records; notices need to be moved into society-scoped storage; bills/facilities are placeholder data; vendor registration/profile review and marketplace moderation still need completion.
 7. **Operational readiness:** configure staging and production projects separately, least-privilege service accounts, secrets, rate limits, monitoring/error reporting, audit trail, backups and restore drills.
 8. **Tests:** current Jest suite has initial profile-schema validation tests only. Add API authorization, data isolation, payment and staging end-to-end coverage before launch.
 

@@ -1,39 +1,55 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { verifyAuthAndGetProfile } from '@/lib/auth-utils';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
+import { z } from 'zod';
 
-export async function PATCH(request: Request, { params }: { params: { visitorId: string } }) {
+const visitorStatusSchema = z.object({
+  status: z.enum(['Approved', 'Denied', 'Checked-out']),
+}).strict();
+
+type RouteContext = { params: Promise<{ visitorId: string }> };
+
+export async function PATCH(request: Request, { params }: RouteContext) {
   try {
     const profile = await verifyAuthAndGetProfile();
-    const visitorId = params.visitorId;
-    const body = await request.json();
-    const { status } = body;
+    const { visitorId } = await params;
+    if (!visitorId) return NextResponse.json({ error: 'Visitor ID is required' }, { status: 400 });
 
-    if (!visitorId || !status) {
-      return NextResponse.json({ error: 'Missing visitor ID or status' }, { status: 400 });
+    const parsed = visitorStatusSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid visitor status', details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const visitorDocRef = adminDb.collection("visitors").doc(visitorId);
-    const docSnap = await visitorDocRef.get();
-    if (!docSnap.exists) {
-        return NextResponse.json({ error: 'Visitor not found' }, { status: 404 });
-    }
-    const visitorData = docSnap.data();
+    const visitorRef = adminDb.collection('societies').doc(profile.societyId).collection('visitors').doc(visitorId);
+    const visitor = await visitorRef.get();
+    if (!visitor.exists) return NextResponse.json({ error: 'Visitor not found' }, { status: 404 });
 
-    if ((status === 'Approved' || status === 'Denied') && visitorData?.flatNumber !== profile.flatNumber) {
-        return NextResponse.json({ error: 'Forbidden: You can only manage visitors for your own flat.' }, { status: 403 });
-    } else if (status === 'Checked-out' && profile.role !== 'security' && profile.role !== 'admin') {
-        return NextResponse.json({ error: 'Forbidden: Insufficient permissions to check-out visitors.' }, { status: 403 });
+    const visitorData = visitor.data()!;
+    const nextStatus = parsed.data.status;
+    const isResidentApproval = nextStatus === 'Approved' || nextStatus === 'Denied';
+
+    if (isResidentApproval && profile.role !== 'admin' && visitorData.residentUserId !== profile.id) {
+      return NextResponse.json({ error: 'You can only approve visitors for your own flat' }, { status: 403 });
     }
-    
-    const updateData: { status: string, checkOutTime?: string } = { status };
-    if (status === 'Checked-out') {
-        updateData.checkOutTime = new Date().toISOString();
+    if (nextStatus === 'Checked-out' && profile.role !== 'security' && profile.role !== 'admin') {
+      return NextResponse.json({ error: 'Security or admin access required to check out visitors' }, { status: 403 });
+    }
+    if (visitorData.status !== 'Pending' && isResidentApproval) {
+      return NextResponse.json({ error: 'Only pending visitors can be approved or denied' }, { status: 409 });
+    }
+    if (visitorData.status !== 'Approved' && nextStatus === 'Checked-out') {
+      return NextResponse.json({ error: 'Only approved visitors can be checked out' }, { status: 409 });
     }
 
-    await visitorDocRef.update(updateData);
-    return NextResponse.json({ message: 'Visitor status updated successfully' }, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    await visitorRef.update({
+      status: nextStatus,
+      updatedAt: new Date().toISOString(),
+      ...(nextStatus === 'Checked-out' ? { checkOutTime: new Date().toISOString() } : {}),
+    });
+    return NextResponse.json({ message: 'Visitor status updated successfully' });
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to update visitor status' }, { status: 500 });
   }
 }

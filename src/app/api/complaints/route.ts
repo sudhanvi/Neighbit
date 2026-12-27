@@ -37,11 +37,8 @@ export async function POST(request: Request) {
 export async function GET() {
   try {
     const profile = await verifyAuthAndGetProfile();
-    const complaintsRef = adminDb.collection('societies').doc(profile.societyId).collection('complaints');
-    const query = profile.role === 'admin'
-      ? complaintsRef.orderBy('createdAt', 'desc')
-      : complaintsRef.where('userId', '==', profile.id).orderBy('createdAt', 'desc');
-    const snapshot = await query.limit(100).get();
+    const snapshot = await adminDb.collection('societies').doc(profile.societyId)
+      .collection('complaints').orderBy('createdAt', 'desc').limit(100).get();
     return NextResponse.json(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
   } catch (error) {
     const authResponse = toAuthErrorResponse(error);
