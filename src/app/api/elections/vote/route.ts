@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       const [election, candidate, existingVote] = await Promise.all([
         transaction.get(electionRef), transaction.get(candidateRef), transaction.get(voteRef),
       ]);
-      if (!election.exists || election.data()?.societyId !== profile.societyId || election.data()?.status !== 'Active') {
+      if (!election.exists || election.data()?.societyId !== profile.societyId || election.data()?.status !== 'active') {
         throw new Error('ELECTION_UNAVAILABLE');
       }
       if (!candidate.exists) throw new Error('CANDIDATE_NOT_FOUND');
