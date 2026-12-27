@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
     const electionRef = adminDb.collection('elections').doc(parsed.data.electionId);
     const election = await electionRef.get();
-    if (!election.exists || election.data()?.societyId !== profile.societyId || election.data()?.status !== 'Active') {
+    if (!election.exists || election.data()?.societyId !== profile.societyId || election.data()?.status !== 'active') {
       return NextResponse.json({ error: 'Active election not found for this society' }, { status: 404 });
     }
 
