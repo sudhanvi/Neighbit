@@ -1,0 +1,52 @@
+name: Dependency audit
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: npm dependency vulnerability report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Audit dependency tree
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const report = require('./npm-audit.json');
+          const summary = report.metadata?.vulnerabilities ?? {};
+          console.log('Vulnerability totals:', JSON.stringify(summary));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log([
+              name,
+              'severity=' + item.severity,
+              'direct=' + item.isDirect,
+              'range=' + item.range,
+              'fix=' + JSON.stringify(item.fixAvailable),
+            ].join(' | '));
+          }
+          NODE

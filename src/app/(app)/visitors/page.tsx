@@ -72,7 +72,7 @@ export default function VisitorLogPage() {
                                         <TableCell>{visitor.flatNumber}</TableCell>
                                         <TableCell>{new Date(visitor.checkInTime).toLocaleString()}</TableCell>
                                         <TableCell>
-                                            <Badge variant={visitor.status === 'Inside' || visitor.status === 'Approved' ? 'default' : 'outline'}>
+                                            <Badge variant={visitor.status === 'Approved' ? 'default' : 'outline'}>
                                                 {visitor.status}
                                             </Badge>
                                         </TableCell>

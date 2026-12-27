@@ -29,7 +29,25 @@ function CreatePoolForm({ societyName, onPoolCreated }: { societyName: string; o
     return (<Button onClick={handleCreatePool}><PlusCircle className="mr-2 h-4 w-4" />Create New Pool</Button>)
 }
 
-function PoolCard({ pool }: { pool: FinancialPool }) { /* ... PoolCard component ... */ }
+function PoolCard({ pool }: { pool: FinancialPool }) {
+    const remaining = Math.max(0, (pool.goalAmount || 0) - pool.totalCollected);
+    const progress = pool.goalAmount && pool.goalAmount > 0
+        ? Math.min(100, (pool.totalCollected / pool.goalAmount) * 100)
+        : 0;
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{pool.name}</CardTitle>
+                <CardDescription>{pool.description || 'Community fund'}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+                <div className="flex justify-between text-sm"><span>Collected</span><strong>₹{pool.totalCollected.toLocaleString('en-IN')}</strong></div>
+                {pool.goalAmount ? <><Progress value={progress} /><p className="text-xs text-muted-foreground">₹{remaining.toLocaleString('en-IN')} remaining of ₹{pool.goalAmount.toLocaleString('en-IN')}</p></> : null}
+                <div className="flex justify-between text-sm"><span>Spent</span><strong>₹{pool.totalSpent.toLocaleString('en-IN')}</strong></div>
+            </CardContent>
+        </Card>
+    );
+}
 
 export default function SocietyFinancesPage() {
     const [pools, setPools] = useState<FinancialPool[]>([]);

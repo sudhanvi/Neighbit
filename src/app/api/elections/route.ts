@@ -1,56 +1,51 @@
 import { NextResponse } from 'next/server';
-import { collection, addDoc, getDocs, query, where, limit, orderBy } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { verifyAuthAndGetProfile } from '@/lib/auth-utils';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
+import { z } from 'zod';
 
-// GET: Fetch the current active election for a society
-export async function GET(request: Request) {
-    try {
-        const profile = await verifyAuthAndGetProfile();
-        const societyId = profile.societyId;
+const electionSchema = z.object({ name: z.string().trim().min(3).max(120) }).strict();
 
-        const electionsRef = collection(adminDb, "elections");
-        const q = query(
-            electionsRef, 
-            where("societyId", "==", societyId),
-            where("status", "==", "active"),
-            orderBy("startDate", "desc"),
-            limit(1)
-        );
+export async function GET() {
+  try {
+    const profile = await verifyAuthAndGetProfile();
+    const snapshot = await adminDb.collection('elections')
+      .where('societyId', '==', profile.societyId)
+      .where('status', '==', 'active')
+      .orderBy('startDate', 'desc')
+      .limit(1).get();
 
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) {
-            return NextResponse.json({ error: 'No active election found' }, { status: 404 });
-        }
-        
-        const electionDoc = querySnapshot.docs[0];
-        return NextResponse.json({ id: electionDoc.id, ...electionDoc.data() }, { status: 200 });
-
-    } catch (error: any) {
-         return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
-    }
+    if (snapshot.empty) return NextResponse.json({ error: 'No active election found' }, { status: 404 });
+    const election = snapshot.docs[0];
+    return NextResponse.json({ id: election.id, ...election.data() });
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to fetch election' }, { status: 500 });
+  }
 }
 
-// POST: Start a new election (Admin-only in the future, for now any resident can start the first one)
 export async function POST(request: Request) {
   try {
     const profile = await verifyAuthAndGetProfile();
-    const { name } = await request.json();
+    if (profile.role !== 'admin') return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
 
-    if (!name) {
-      return NextResponse.json({ error: 'Election name is required' }, { status: 400 });
+    const parsed = electionSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid election name', details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const docRef = await addDoc(collection(adminDb, "elections"), {
-      name,
+    const electionRef = adminDb.collection('elections').doc();
+    await electionRef.create({
+      name: parsed.data.name,
       societyId: profile.societyId,
       status: 'active',
       startDate: new Date().toISOString(),
       createdBy: profile.id,
     });
-
-    return NextResponse.json({ message: 'Election started successfully', id: docRef.id }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ message: 'Election started successfully', id: electionRef.id }, { status: 201 });
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to start election' }, { status: 500 });
   }
 }

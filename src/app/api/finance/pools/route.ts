@@ -1,57 +1,53 @@
 import { NextResponse } from 'next/server';
-import { collection, addDoc, getDocs, query, where, orderBy, doc, getDoc } from 'firebase/firestore';
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
-import { headers } from 'next/headers';
-import type { FinancialPool } from '@/lib/types';
+import { adminDb } from '@/lib/firebase/admin';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
+import { z } from 'zod';
 
-// GET: Fetch all financial pools for a society
-export async function GET(request: Request) {
-    try {
-        const { searchParams } = new URL(request.url);
-        const societyName = searchParams.get('societyName');
-        if (!societyName) {
-            return NextResponse.json({ error: 'Society name is required' }, { status: 400 });
-        }
-        const poolsRef = collection(adminDb, "financialPools");
-        const q = query(poolsRef, where("societyName", "==", societyName), orderBy("createdAt", "desc"));
-        const querySnapshot = await getDocs(q);
-        const pools: FinancialPool[] = [];
-        querySnapshot.forEach((doc) => {
-            pools.push({ id: doc.id, ...doc.data() } as FinancialPool);
-        });
-        return NextResponse.json(pools, { status: 200 });
-    } catch (error) {
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-    }
+const poolSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(2000).default(''),
+  goalAmount: z.number().finite().nonnegative().max(1_000_000_000).default(0),
+}).strict();
+
+export async function GET() {
+  try {
+    const profile = await verifyAuthAndGetProfile();
+    const snapshot = await adminDb.collection('financialPools')
+      .where('societyId', '==', profile.societyId)
+      .orderBy('createdAt', 'desc').limit(100).get();
+
+    return NextResponse.json(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to fetch financial pools' }, { status: 500 });
+  }
 }
 
-// POST: Create a new financial pool (Admin only)
 export async function POST(request: Request) {
   try {
-    const headersList = headers();
-    const authorization = headersList.get('authorization');
-    if (!authorization || !authorization.startsWith('Bearer ')) {
-        return NextResponse.json({ error: 'Authorization header required' }, { status: 401 });
+    const profile = await verifyAuthAndGetProfile();
+    if (profile.role !== 'admin') return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+
+    const parsed = poolSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid financial pool details', details: parsed.error.flatten() }, { status: 400 });
     }
-    const token = authorization.split('Bearer ')[1];
-    const decodedToken = await adminAuth.verifyIdToken(token);
-    const userId = decodedToken.uid;
-    const userProfileRef = doc(adminDb, "users", userId);
-    const userDoc = await getDoc(userProfileRef);
-    if (!userDoc.exists() || userDoc.data()?.role !== 'admin') {
-        return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
-    }
-    const body = await request.json();
-    const { name, description, societyName, goalAmount } = body;
-    if (!name || !societyName) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-    }
-    const docRef = await addDoc(collection(adminDb, "financialPools"), {
-      name, description, societyName, goalAmount: goalAmount || 0, totalCollected: 0, totalSpent: 0,
-      createdAt: new Date().toISOString(), createdBy: userId,
+
+    const poolRef = adminDb.collection('financialPools').doc();
+    await poolRef.create({
+      ...parsed.data,
+      societyId: profile.societyId,
+      societyName: profile.societyName,
+      totalCollected: 0,
+      totalSpent: 0,
+      createdAt: new Date().toISOString(),
+      createdBy: profile.id,
     });
-    return NextResponse.json({ message: 'Financial pool created', id: docRef.id }, { status: 201 });
+    return NextResponse.json({ message: 'Financial pool created', id: poolRef.id }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to create financial pool' }, { status: 500 });
   }
 }

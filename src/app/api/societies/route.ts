@@ -1,33 +1,35 @@
 import { NextResponse } from 'next/server';
-import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase/admin';
+import { z } from 'zod';
 
-// GET: Search for societies by name
 export async function GET(request: Request) {
-    try {
-        const { searchParams } = new URL(request.url);
-        const name = searchParams.get('name');
+  try {
+    const url = new URL(request.url);
+    const rawName = url.searchParams.get('name')?.trim();
 
-        if (!name) {
-            return NextResponse.json({ error: 'Name query parameter is required' }, { status: 400 });
-        }
-
-        const societiesRef = collection(adminDb, "societies");
-        const q = query(
-            societiesRef, 
-            where("name", ">=", name),
-            where("name", "<=", name + '\uf8ff'), // Firestore prefix search
-            limit(10)
-        );
-
-        const querySnapshot = await getDocs(q);
-        const societies: object[] = [];
-        querySnapshot.forEach((doc) => {
-            societies.push({ id: doc.id, ...doc.data() });
-        });
-
-        return NextResponse.json(societies, { status: 200 });
-    } catch (error) {
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    if (!rawName || rawName.length < 2 || rawName.length > 80) {
+      return NextResponse.json({ error: 'A name query between 2 and 80 characters is required' }, { status: 400 });
     }
+
+    const name = rawName.toLowerCase();
+    const snapshot = await adminDb.collection('societies')
+      .orderBy('normalizedName')
+      .startAt(name)
+      .endAt(name + '\uf8ff')
+      .limit(10)
+      .get();
+
+    return NextResponse.json(snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name,
+        city: data.city,
+        state: data.state,
+        pincode: data.pincode,
+      };
+    }));
+  } catch {
+    return NextResponse.json({ error: 'Unable to search societies' }, { status: 500 });
+  }
 }

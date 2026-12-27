@@ -1,47 +1,61 @@
 import { NextResponse } from 'next/server';
-import { collection, addDoc, getDocs, query, where, orderBy, doc, getDoc } from 'firebase/firestore';
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
-import { verifyAuthAndGetProfile } from '@/lib/auth-utils';
+import { adminDb } from '@/lib/firebase/admin';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
+import { z } from 'zod';
 
-// POST: Create a new notice and fan-out notifications to all residents
+const noticeSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  content: z.string().trim().min(5).max(5000),
+}).strict();
+
 export async function POST(request: Request) {
   try {
     const profile = await verifyAuthAndGetProfile();
-    if (profile.role !== 'admin') {
-        return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 403 });
-    }
-    const body = await request.json();
-    const { author, title, content } = body;
-    if (!author || !title || !content) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-    }
+    if (profile.role !== 'admin') return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+    const parsed = noticeSchema.safeParse(await request.json());
+    if (!parsed.success) return NextResponse.json({ error: 'Invalid notice', details: parsed.error.flatten() }, { status: 400 });
 
-    const noticeRef = await addDoc(collection(adminDb, "notices"), {
-      userId: profile.id, author, societyName: profile.societyName, title, content,
-      date: new Date().toISOString(),
+    const createdAt = new Date().toISOString();
+    const noticeRef = adminDb.collection('notices').doc();
+    const residents = await adminDb.collection('users').where('societyId', '==', profile.societyId).get();
+    const batch = adminDb.batch();
+    batch.create(noticeRef, {
+      ...parsed.data,
+      author: profile.fullName,
+      userId: profile.id,
+      societyId: profile.societyId,
+      societyName: profile.societyName,
+      date: createdAt,
+      createdAt,
     });
-
-    // --- Fan-out Notification Logic ---
-    const usersRef = collection(adminDb, "users");
-    const q = query(usersRef, where("societyId", "==", profile.societyId));
-    const usersSnapshot = await getDocs(q);
-
-    const notificationPromises = usersSnapshot.docs.map(userDoc => {
-        const userId = userDoc.id;
-        const userNotificationsRef = collection(adminDb, "users", userId, "notifications");
-        return addDoc(userNotificationsRef, {
-            message: `New notice posted: "${title}"`,
-            href: `/notices`,
-            isRead: false,
-            createdAt: new Date().toISOString(),
-        });
+    residents.docs.forEach((resident) => {
+      const notificationRef = adminDb.collection('users').doc(resident.id).collection('notifications').doc();
+      batch.create(notificationRef, {
+        message: `New notice posted: "${parsed.data.title}"`,
+        href: '/notices',
+        isRead: false,
+        createdAt,
+      });
     });
-    await Promise.all(notificationPromises);
-    // --- End of Notification Logic ---
-
+    await batch.commit();
     return NextResponse.json({ message: 'Notice published successfully', id: noticeRef.id }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to publish notice' }, { status: 500 });
   }
 }
-// ... GET function remains the same
+
+export async function GET() {
+  try {
+    const profile = await verifyAuthAndGetProfile();
+    const snapshot = await adminDb.collection('notices')
+      .where('societyId', '==', profile.societyId)
+      .orderBy('createdAt', 'desc').limit(50).get();
+    return NextResponse.json(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to fetch notices' }, { status: 500 });
+  }
+}

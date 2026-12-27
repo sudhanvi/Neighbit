@@ -1,61 +1,42 @@
-# This is a basic workflow to help you get started with Actions
-name: CI/CD for Firebase App Hosting
+name: CI
 
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
-  push:
-    branches: [ "main" ]
   pull_request:
-    branches: [ "main" ]
-
-  # Allows you to run this workflow manually from the Actions tab
+    branches: [master]
+  push:
+    branches: [master]
   workflow_dispatch:
 
-jobs:
-  # This workflow contains a single job called "build-and-deploy"
-  build-and-deploy:
-    # The type of runner that the job will run on
-    runs-on: ubuntu-latest
-    
-    permissions:
-      contents: 'read'
-      id-token: 'write'
+permissions:
+  contents: read
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      # Set up Node.js
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
+          cache: npm
 
-      # Install dependencies
-      - name: Install dependencies
-        run: npm install
+      - name: Install locked dependencies
+        run: npm ci
 
-      # Run tests
-      - name: Run tests
-        run: npm test
+      - name: Typecheck
+        run: npm run typecheck
 
-      # Build the application
-      - name: Build application
+      - name: Unit tests
+        run: npm run test:ci
+
+      - name: Production build
         run: npm run build
-
-      # Authenticate to Google Cloud
-      - name: Authenticate to Google Cloud
-        id: auth
-        uses: 'google-github-actions/auth@v2'
-        with:
-          credentials_json: '${{ secrets.GCP_SA_KEY }}'
-
-      # Deploy to Firebase App Hosting
-      - name: Deploy to Firebase App Hosting
-        if: github.ref == 'refs/heads/main' # Only deploy if the push is to the main branch
-        uses: 'google-github-actions/deploy-apphosting@v0'
-        with:
-          project_id: '${{ secrets.GCP_PROJECT_ID }}'

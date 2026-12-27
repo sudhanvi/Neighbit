@@ -1,26 +1,52 @@
 import { headers } from 'next/headers';
+import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { doc, getDoc } from 'firebase-admin/firestore';
 import type { UserProfile } from './types';
 
+export class AuthenticationError extends Error {
+  constructor(message = 'Authentication required') {
+    super(message);
+    this.name = 'AuthenticationError';
+  }
+}
+
+export class AuthorizationError extends Error {
+  constructor(message = 'You do not have permission to perform this action') {
+    super(message);
+    this.name = 'AuthorizationError';
+  }
+}
+
 export async function verifyAuthAndGetProfile(): Promise<UserProfile> {
-    const headersList = headers();
-    const authorization = headersList.get('authorization');
+  const headersList = await headers();
+  const authorization = headersList.get('authorization');
+  const match = authorization?.match(/^Bearer\s+(.+)$/i);
 
-    if (!authorization || !authorization.startsWith('Bearer ')) {
-        throw new Error('Authorization header is missing or invalid.');
-    }
+  if (!match) {
+    throw new AuthenticationError();
+  }
 
-    const token = authorization.split('Bearer ')[1];
-    const decodedToken = await adminAuth.verifyIdToken(token);
-    const userId = decodedToken.uid;
+  let decodedToken;
+  try {
+    decodedToken = await adminAuth.verifyIdToken(match[1]);
+  } catch {
+    throw new AuthenticationError('Invalid or expired authentication token');
+  }
 
-    const userProfileRef = adminDb.collection('users').doc(userId);
-    const userDoc = await userProfileRef.get();
+  const userDoc = await adminDb.collection('users').doc(decodedToken.uid).get();
+  if (!userDoc.exists) {
+    throw new AuthenticationError('User profile not found');
+  }
 
-    if (!userDoc.exists) {
-        throw new Error('User profile not found in database.');
-    }
+  return { id: userDoc.id, ...userDoc.data() } as UserProfile;
+}
 
-    return { id: userDoc.id, ...userDoc.data() } as UserProfile;
+export function toAuthErrorResponse(error: unknown) {
+  if (error instanceof AuthenticationError) {
+    return NextResponse.json({ error: error.message }, { status: 401 });
+  }
+  if (error instanceof AuthorizationError) {
+    return NextResponse.json({ error: error.message }, { status: 403 });
+  }
+  return null;
 }

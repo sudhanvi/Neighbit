@@ -1,50 +1,55 @@
 import { NextResponse } from 'next/server';
-import { collection, addDoc, getDocs, query, orderBy } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { verifyAuthAndGetProfile } from '@/lib/auth-utils';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
+import { z } from 'zod';
 
-// POST: Create a new complaint (SECURED - Resident only)
+const createComplaintSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  description: z.string().trim().min(10).max(5000),
+  category: z.enum(['Water', 'Electricity', 'Maintenance', 'Security', 'Parking', 'Garbage', 'Pest Control', 'Other']),
+}).strict();
+
 export async function POST(request: Request) {
   try {
     const profile = await verifyAuthAndGetProfile();
-    const body = await request.json();
-    const { title, description, category } = body;
+    if (profile.role !== 'resident') return NextResponse.json({ error: 'Only residents can create complaints' }, { status: 403 });
+    const parsed = createComplaintSchema.safeParse(await request.json());
+    if (!parsed.success) return NextResponse.json({ error: 'Invalid complaint data', details: parsed.error.flatten() }, { status: 400 });
 
-    if (!title || !description || !category) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-    }
-    
-    const complaintsSubcollectionRef = collection(adminDb, "societies", profile.societyId, "complaints");
-    const docRef = await addDoc(complaintsSubcollectionRef, {
+    const createdAt = new Date().toISOString();
+    const complaintRef = adminDb.collection('societies').doc(profile.societyId).collection('complaints').doc();
+    await complaintRef.create({
       userId: profile.id,
       residentName: profile.fullName,
       flatNumber: profile.flatNumber,
-      title, description, category,
+      ...parsed.data,
       status: 'Pending',
-      date: new Date().toISOString(),
+      date: createdAt,
+      createdAt,
     });
-
-    return NextResponse.json({ message: 'Complaint filed successfully', id: docRef.id }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ message: 'Complaint filed successfully', id: complaintRef.id }, { status: 201 });
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to create complaint' }, { status: 500 });
   }
 }
 
-// GET: Fetch complaints for the user's society (SECURED)
-export async function GET(request: Request) {
-    try {
-        const profile = await verifyAuthAndGetProfile();
-        const complaintsSubcollectionRef = collection(adminDb, "societies", profile.societyId, "complaints");
-        const q = query(complaintsSubcollectionRef, orderBy("date", "desc"));
-
-        const querySnapshot = await getDocs(q);
-        const complaints: object[] = [];
-        querySnapshot.forEach((doc) => {
-            complaints.push({ id: doc.id, ...doc.data() });
-        });
-
-        return NextResponse.json(complaints, { status: 200 });
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
-    }
+export async function GET() {
+  try {
+    const profile = await verifyAuthAndGetProfile();
+    const collectionRef = adminDb.collection('societies').doc(profile.societyId).collection('complaints');
+    const query = profile.role === 'admin'
+      ? collectionRef.orderBy('createdAt', 'desc')
+      : collectionRef.where('userId', '==', profile.id).orderBy('createdAt', 'desc');
+    const snapshot = await query.limit(100).get();
+    return NextResponse.json(snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return { id: doc.id, ...data, date: data.date ?? data.createdAt };
+    }));
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to fetch complaints' }, { status: 500 });
+  }
 }
