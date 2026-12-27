@@ -1,22 +1,17 @@
 import { NextResponse } from 'next/server';
-import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase/admin';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
 
-// GET: Fetch property listings
-export async function GET(request: Request) {
-    try {
-        // In a real app, you would add filtering by society, city, etc.
-        const listingsRef = collection(adminDb, "propertyListings");
-        const q = query(listingsRef, orderBy("createdAt", "desc"), limit(20));
-
-        const querySnapshot = await getDocs(q);
-        const listings: object[] = [];
-        querySnapshot.forEach((doc) => {
-            listings.push({ id: doc.id, ...doc.data() });
-        });
-
-        return NextResponse.json(listings, { status: 200 });
-    } catch (error: any) {
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-    }
+export async function GET() {
+  try {
+    const profile = await verifyAuthAndGetProfile();
+    const snapshot = await adminDb.collection('propertyListings')
+      .where('societyId', '==', profile.societyId)
+      .orderBy('createdAt', 'desc').limit(20).get();
+    return NextResponse.json(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to fetch property listings' }, { status: 500 });
+  }
 }
