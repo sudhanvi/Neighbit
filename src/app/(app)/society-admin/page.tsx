@@ -13,7 +13,7 @@ export default function SocietyAdminPage() {
     const { toast } = useToast();
 
     useEffect(() => {
-        apiClient.get('/api/elections')
+        apiClient.get<Record<string, unknown>>('/api/elections')
             .then(data => setElection(data))
             .catch(err => {
                 // It's normal for no election to be found, so we don't show an error toast here.
@@ -24,7 +24,7 @@ export default function SocietyAdminPage() {
 
     const startElection = async () => {
         try {
-            const data = await apiClient.post('/api/elections', { name: 'Society Election 2025' });
+            const data = await apiClient.post<Record<string, unknown>, { name: string }>('/api/elections', { name: 'Society Election 2025' });
             setElection(data);
             toast({ title: "Election Started!", description: "Residents can now nominate themselves." });
         } catch (error: any) {
