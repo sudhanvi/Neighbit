@@ -37,7 +37,7 @@ Required client values:
 - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
 
-Server-side values (choose the deployment's supported service-account configuration):
+Server-side values:
 
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_CLIENT_EMAIL`
@@ -49,7 +49,6 @@ Server-side values (choose the deployment's supported service-account configurat
 ```bash
 npm ci
 npm run typecheck
-npm run lint
 npm run test:ci
 npm run build
 ```
@@ -59,7 +58,7 @@ npm run build
 - API routes must authenticate with Firebase ID tokens and apply society-scoped authorisation.
 - User roles must be provisioned through a trusted society-administration or invitation process. Client-controlled role fields must never grant administrator access.
 - Order creation records an order as `PendingPayment`. Only a verified payment-provider webhook may transition it to paid/completed.
-- Configure Firestore Security Rules to prevent clients from modifying privileged fields (role, societyId, payment status, financial totals).
+- Configure Firestore Security Rules to prevent clients from modifying privileged fields (role, society membership, payment status, financial totals).
 - Deploy only from the protected production branch after CI passes. Store deployment credentials in GitHub Actions secrets or use Workload Identity Federation; never commit credentials.
 - Review Firebase App Hosting environment variables and service account permissions before production deployment.
 
