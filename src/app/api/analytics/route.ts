@@ -1,46 +1,36 @@
 import { NextResponse } from 'next/server';
-import { collection, getDocs, query, where } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { verifyAuthAndGetProfile } from '@/lib/auth-utils';
+import { verifyAuthAndGetProfile, toAuthErrorResponse } from '@/lib/auth-utils';
 
-// GET: Fetch real analytics data for the admin's society
-export async function GET(request: Request) {
-    try {
-        const profile = await verifyAuthAndGetProfile();
-        if (profile.role !== 'admin') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-        }
+export async function GET() {
+  try {
+    const profile = await verifyAuthAndGetProfile();
+    if (profile.role !== 'admin') return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
 
-        const complaintsRef = collection(adminDb, "societies", profile.societyId, "complaints");
-        const complaintsSnapshot = await getDocs(complaintsRef);
+    const [complaintsSnapshot, poolsSnapshot] = await Promise.all([
+      adminDb.collection('societies').doc(profile.societyId).collection('complaints').get(),
+      adminDb.collection('financialPools').where('societyId', '==', profile.societyId).get(),
+    ]);
 
-        const complaintStats = {
-            total: complaintsSnapshot.size,
-            pending: 0,
-            inProgress: 0,
-            resolved: 0,
-        };
+    const complaintStats = { total: complaintsSnapshot.size, pending: 0, inProgress: 0, resolved: 0 };
+    complaintsSnapshot.forEach((doc) => {
+      const status = doc.data().status;
+      if (status === 'Pending') complaintStats.pending++;
+      if (status === 'In Progress') complaintStats.inProgress++;
+      if (status === 'Resolved' || status === 'Closed') complaintStats.resolved++;
+    });
 
-        complaintsSnapshot.forEach(doc => {
-            const status = doc.data().status;
-            if (status === 'Pending') complaintStats.pending++;
-            if (status === 'In Progress') complaintStats.inProgress++;
-            if (status === 'Resolved') complaintStats.resolved++;
-        });
+    const financialSummary = poolsSnapshot.docs.reduce((summary, doc) => {
+      const pool = doc.data();
+      summary.collected += Number(pool.totalCollected) || 0;
+      summary.spent += Number(pool.totalSpent) || 0;
+      return summary;
+    }, { collected: 0, spent: 0 });
 
-        // Placeholder for financial summary - requires transaction data
-        const financialSummary = {
-            maintenancePool: { collected: 75000, spent: 32000 },
-            eventPool: { collected: 25000, spent: 18000 }
-        };
-
-        const analyticsData = {
-            complaintStats,
-            financialSummary,
-        };
-
-        return NextResponse.json(analyticsData, { status: 200 });
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    return NextResponse.json({ complaintStats, financialSummary });
+  } catch (error) {
+    const authResponse = toAuthErrorResponse(error);
+    if (authResponse) return authResponse;
+    return NextResponse.json({ error: 'Unable to load analytics' }, { status: 500 });
+  }
 }
